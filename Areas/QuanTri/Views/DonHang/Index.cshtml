@@ -3,48 +3,116 @@
 @using ThaiBeer.Core.Domain.Common
 @{
     ViewData["Title"] = "Đơn hàng";
+    var bl = Model.BoLoc;
+    var namHienTai = BoLocDonHang.HomNayVn.Year;
+    var dsNam = Enumerable.Range(Math.Min(2024, bl.Nam ?? 2024), namHienTai - Math.Min(2024, bl.Nam ?? 2024) + 1).Reverse().ToList();
+    const string oNhap = "w-full bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-sm text-stone-100 focus:outline-none [color-scheme:dark]";
+    const string nhanO = "flex flex-col gap-1 text-xs font-semibold text-stone-400 min-w-0";
+    var coLoc = bl.TuKhoa != null || bl.Ky != null;
 }
 
-<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+<div class="flex flex-wrap items-end justify-between gap-4 mb-5">
     <div>
         <h1 class="text-2xl font-bold text-stone-100">Đơn hàng</h1>
         <p class="text-xs text-stone-400 mt-1">Đơn khách đặt trên website. Đơn "Chờ báo giá" có sản phẩm chưa có giá: mở đơn để nhập giá rồi gọi xác nhận.</p>
     </div>
-    <form method="get" action="/quan-tri/don-hang" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-        @if (!string.IsNullOrEmpty(Model.TrangThai))
+    <!-- Xuất đúng theo bộ lọc đang chọn (kỳ thời gian, trạng thái, từ khóa) -->
+    <a href="/quan-tri/don-hang/xuat-excel@(bl.Query())" id="nutXuatExcel" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow transition">
+        <i class="fa-solid fa-file-excel"></i> Xuất Excel
+    </a>
+</div>
+
+<!-- Bộ lọc thời gian + tìm kiếm -->
+<form method="get" action="/quan-tri/don-hang" id="formLocDon" class="bg-stone-900 border border-stone-800 rounded-2xl p-4 mb-4 space-y-3">
+    @if (!string.IsNullOrEmpty(bl.TrangThai))
+    {
+        <input type="hidden" name="trangThai" value="@bl.TrangThai" />
+    }
+    <div class="flex flex-wrap gap-1.5" aria-label="Lọc nhanh theo thời gian">
+        @foreach (var (nhan, query, dangChon) in bl.LocNhanh())
         {
-            <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+            <a href="/quan-tri/don-hang@(query)" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition @(dangChon ? "bg-amber-500 text-stone-950 border-amber-500" : "bg-stone-950 text-stone-300 border-stone-700 hover:border-amber-500/60")">@nhan</a>
         }
-        <label class="relative col-span-2">
-            <span class="sr-only">Tìm đơn</span>
-            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500 text-xs"></i>
-            <input type="search" name="tuKhoa" value="@Model.TuKhoa" placeholder="Mã đơn, tên, SĐT…" class="w-full sm:w-60 bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl pl-9 pr-3 py-2.5 text-sm text-stone-100 focus:outline-none" />
+    </div>
+    <div class="grid grid-cols-2 md:flex md:flex-wrap md:items-end gap-2">
+        <label class="@nhanO col-span-2 md:w-64">Tìm đơn
+            <input type="search" name="tuKhoa" value="@bl.TuKhoa" placeholder="Mã đơn, tên, SĐT…" class="@oNhap" />
         </label>
-        <label class="flex items-center gap-1.5 text-xs text-stone-400 min-w-0">Từ
-            <input type="date" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="min-w-0 w-full sm:w-auto bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
+        <label class="@nhanO col-span-2 md:w-48">Lọc theo
+            <select name="ky" id="chonKy" class="@oNhap">
+                @foreach (var (ma, ten) in BoLocDonHang.TenKy)
+                {
+                    <option value="@ma" selected="@((bl.Ky ?? "") == ma)">@ten</option>
+                }
+            </select>
         </label>
-        <label class="flex items-center gap-1.5 text-xs text-stone-400 min-w-0">đến
-            <input type="date" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="min-w-0 w-full sm:w-auto bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
+        <label class="@nhanO col-span-2 md:w-44" data-ky="ngay tuan">
+            <span data-nhan-ngay>@(bl.Ky == BoLocDonHang.KyTuan ? "Ngày bất kỳ trong tuần" : "Ngày")</span>
+            <input type="date" name="ngay" value="@(bl.Ngay?.ToString("yyyy-MM-dd") ?? BoLocDonHang.HomNayVn.ToString("yyyy-MM-dd"))" class="@oNhap" />
         </label>
-        <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold transition">Lọc</button>
-        @if (Model.TuKhoa != null || Model.TuNgay.HasValue || Model.DenNgay.HasValue)
-        {
-            <a href="/quan-tri/don-hang@(string.IsNullOrEmpty(Model.TrangThai) ? "" : "?trangThai=" + Model.TrangThai)" class="px-3 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-sm transition">Bỏ lọc</a>
-        }
-    </form>
+        <label class="@nhanO md:w-32" data-ky="thang">Tháng
+            <select name="thang" class="@oNhap">
+                @for (var t = 1; t <= 12; t++)
+                {
+                    <option value="@t" selected="@((bl.Thang ?? BoLocDonHang.HomNayVn.Month) == t)">Tháng @t</option>
+                }
+            </select>
+        </label>
+        <label class="@nhanO md:w-28" data-ky="thang nam">Năm
+            <select name="nam" class="@oNhap">
+                @foreach (var n in dsNam)
+                {
+                    <option value="@n" selected="@((bl.Nam ?? namHienTai) == n)">@n</option>
+                }
+            </select>
+        </label>
+        <label class="@nhanO md:w-44" data-ky="khoang">Từ ngày
+            <input type="date" name="tuNgay" value="@(bl.TuNgay?.ToString("yyyy-MM-dd"))" class="@oNhap" />
+        </label>
+        <label class="@nhanO md:w-44" data-ky="khoang">Đến ngày
+            <input type="date" name="denNgay" value="@(bl.DenNgay?.ToString("yyyy-MM-dd"))" class="@oNhap" />
+        </label>
+        <div class="flex gap-2 col-span-2 md:col-span-1">
+            <button type="submit" class="flex-1 md:flex-none px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold transition">Lọc</button>
+            @if (coLoc)
+            {
+                <a href="/quan-tri/don-hang@(string.IsNullOrEmpty(bl.TrangThai) ? "" : "?trangThai=" + bl.TrangThai)" class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-sm transition">Bỏ lọc</a>
+            }
+        </div>
+    </div>
+</form>
+
+<!-- Tổng hợp nhanh của kỳ đang lọc (theo tab trạng thái đang chọn) -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+    <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider font-bold text-stone-500">@bl.MoTaKy()</p>
+        <p class="text-2xl font-extrabold text-stone-100 mt-1">@Model.TongHop.SoDon.ToString("N0") <span class="text-sm font-semibold text-stone-400">đơn</span></p>
+    </div>
+    <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider font-bold text-stone-500">Tổng giá trị (trừ đơn hủy)</p>
+        <p class="text-2xl font-extrabold text-amber-400 mt-1">@DinhDangTien.Vnd(Model.TongHop.TongGiaTri)</p>
+    </div>
+    <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider font-bold text-stone-500">Doanh thu (@Model.TongHop.SoDonHoanThanh đơn hoàn thành)</p>
+        <p class="text-2xl font-extrabold text-emerald-400 mt-1">@DinhDangTien.Vnd(Model.TongHop.DoanhThu)</p>
+    </div>
+    <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider font-bold text-stone-500">Chờ báo giá / Đã hủy</p>
+        <p class="text-2xl font-extrabold text-stone-100 mt-1">@Model.TongHop.SoDonChoBaoGia <span class="text-stone-600">/</span> @Model.TongHop.SoDonHuy</p>
+    </div>
 </div>
 
 <!-- Tab trạng thái -->
 <div class="flex flex-wrap gap-1.5 bg-stone-900 border border-stone-800 rounded-2xl p-1.5 mb-5 w-fit max-w-full overflow-x-auto">
-    <a href="/quan-tri/don-hang@(Model.QueryLoc())" class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition @(Model.TrangThai == null ? "bg-amber-500 text-stone-950" : "text-stone-300 hover:bg-stone-800")">
+    <a href="/quan-tri/don-hang@(bl.Query(null))" class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition @(bl.TrangThai == null ? "bg-amber-500 text-stone-950" : "text-stone-300 hover:bg-stone-800")">
         Tất cả <span class="opacity-70">@Model.TongTatCa</span>
     </a>
     @foreach (var tt in TrangThaiDonHang.TatCa)
     {
         var soLuong = Model.DemTheoTrangThai.TryGetValue(tt, out var n) ? n : 0;
-        var dangChon = Model.TrangThai == tt;
+        var dangChon = bl.TrangThai == tt;
         var canChuY = soLuong > 0 && TrangThaiDonHang.CanXuLy.Contains(tt);
-        <a href="/quan-tri/don-hang@(Model.QueryLoc(tt))" class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 @(dangChon ? "bg-amber-500 text-stone-950" : "text-stone-300 hover:bg-stone-800")">
+        <a href="/quan-tri/don-hang@(bl.Query(tt))" class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 @(dangChon ? "bg-amber-500 text-stone-950" : "text-stone-300 hover:bg-stone-800")">
             @TrangThaiDonHang.Ten(tt)
             <span class="@(canChuY && !dangChon ? "bg-rose-500 text-white px-1.5 rounded-full text-[11px]" : "opacity-70")">@soLuong</span>
         </a>
@@ -142,7 +210,7 @@
     <div class="flex flex-wrap items-center justify-center gap-1.5 mt-6">
         @for (var i = 1; i <= Model.TongSoTrang; i++)
         {
-            <a href="/quan-tri/don-hang@(Model.QueryLoc(Model.TrangThai, i))" class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-semibold transition @(i == Model.Trang ? "bg-amber-500 text-stone-950" : "bg-stone-900 border border-stone-800 text-stone-300 hover:bg-stone-800")">@i</a>
+            <a href="/quan-tri/don-hang@(bl.Query(bl.TrangThai, i))" class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-semibold transition @(i == bl.Trang ? "bg-amber-500 text-stone-950" : "bg-stone-900 border border-stone-800 text-stone-300 hover:bg-stone-800")">@i</a>
         }
     </div>
 }
@@ -151,6 +219,23 @@
 @section Scripts {
     <script>
         // Có đơn mới (bao-don-moi.js báo) khi đang xem danh sách: tự tải lại, trừ khi shop đang gõ vào ô tìm kiếm / ngày
+        // Bộ lọc thời gian: chỉ hiện (và chỉ gửi) các ô của kiểu lọc đang chọn
+        (function () {
+            var chon = document.getElementById("chonKy");
+            function capNhat() {
+                var ky = chon.value;
+                document.querySelectorAll("#formLocDon [data-ky]").forEach(function (o) {
+                    var hien = o.getAttribute("data-ky").split(" ").indexOf(ky) >= 0;
+                    o.classList.toggle("hidden", !hien);
+                    o.querySelectorAll("input, select").forEach(function (x) { x.disabled = !hien; });
+                });
+                var nhan = document.querySelector("[data-nhan-ngay]");
+                if (nhan) nhan.textContent = ky === "tuan" ? "Ngày bất kỳ trong tuần" : "Ngày";
+            }
+            chon.addEventListener("change", capNhat);
+            capNhat();
+        })();
+
         document.addEventListener("thaibeer:don-moi", function () {
             var dangGo = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
             if (!dangGo) setTimeout(function () { window.location.reload(); }, 1500);

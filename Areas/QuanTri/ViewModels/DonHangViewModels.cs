@@ -7,30 +7,31 @@ public class DonHangDanhSachViewModel
 {
     public IReadOnlyList<DonHang> DonHangs { get; set; } = new List<DonHang>();
 
-    /// <summary>Số đơn theo từng trạng thái (trong khoảng ngày + từ khóa đang lọc), để hiện trên các tab.</summary>
+    /// <summary>Bộ lọc đang áp dụng (kỳ thời gian, từ khóa, trạng thái, trang).</summary>
+    public BoLocDonHang BoLoc { get; set; } = new();
+
+    /// <summary>Số đơn theo từng trạng thái (trong kỳ + từ khóa đang lọc), để hiện trên các tab.</summary>
     public IReadOnlyDictionary<string, int> DemTheoTrangThai { get; set; } = new Dictionary<string, int>();
     public int TongTatCa { get; set; }
 
-    public string? TrangThai { get; set; }
-    public string? TuKhoa { get; set; }
-    public DateTime? TuNgay { get; set; }
-    public DateTime? DenNgay { get; set; }
-
-    public int Trang { get; set; } = 1;
     public int TongSoTrang { get; set; } = 1;
     public int TongKetQua { get; set; }
 
-    /// <summary>Chuỗi query giữ bộ lọc khi chuyển tab / trang (không gồm trangThai, trang).</summary>
-    public string QueryLoc(string? trangThai = null, int? trang = null)
-    {
-        var q = new List<string>();
-        if (!string.IsNullOrEmpty(trangThai)) q.Add("trangThai=" + Uri.EscapeDataString(trangThai));
-        if (!string.IsNullOrWhiteSpace(TuKhoa)) q.Add("tuKhoa=" + Uri.EscapeDataString(TuKhoa));
-        if (TuNgay.HasValue) q.Add("tuNgay=" + TuNgay.Value.ToString("yyyy-MM-dd"));
-        if (DenNgay.HasValue) q.Add("denNgay=" + DenNgay.Value.ToString("yyyy-MM-dd"));
-        if (trang is > 1) q.Add("trang=" + trang);
-        return q.Count == 0 ? "" : "?" + string.Join("&", q);
-    }
+    /// <summary>Tổng hợp nhanh của các đơn đang lọc (đúng tab trạng thái đang chọn).</summary>
+    public TongHopDonHang TongHop { get; set; } = new();
+}
+
+/// <summary>Số liệu tổng hợp của một tập đơn (dùng trên màn hình và sheet "Tổng hợp" của Excel).</summary>
+public class TongHopDonHang
+{
+    public int SoDon { get; set; }
+    /// <summary>Tổng tiền các đơn không bị hủy và đã có tổng tiền.</summary>
+    public decimal TongGiaTri { get; set; }
+    /// <summary>Tổng tiền các đơn Hoàn thành.</summary>
+    public decimal DoanhThu { get; set; }
+    public int SoDonHoanThanh { get; set; }
+    public int SoDonHuy { get; set; }
+    public int SoDonChoBaoGia { get; set; }
 }
 
 /// <summary>Form báo giá / cập nhật tiền của đơn. Tiền nhập dạng chữ để gõ được "30.000".</summary>

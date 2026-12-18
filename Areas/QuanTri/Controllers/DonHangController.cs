@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ThaiBeer.Areas.QuanTri.BaoCao;
 using ThaiBeer.Areas.QuanTri.Filters;
 using ThaiBeer.Areas.QuanTri.ViewModels;
 using ThaiBeer.Core.Common;
@@ -39,60 +40,106 @@ public class DonHangController : Controller
         _logger = logger;
     }
 
-    /// <summary>GET /quan-tri/don-hang?trangThai=&amp;tuKhoa=&amp;tuNgay=&amp;denNgay=&amp;trang= — danh sách đơn, mới nhất trước.</summary>
+    /// <summary>
+    /// GET /quan-tri/don-hang?trangThai=&amp;tuKhoa=&amp;ky=ngay|tuan|thang|nam|khoang&amp;ngay=&amp;thang=&amp;nam=&amp;tuNgay=&amp;denNgay=&amp;trang=
+    /// — danh sách đơn, mới nhất trước, kèm số đếm theo trạng thái và tổng hợp nhanh của kỳ đang lọc.
+    /// </summary>
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? trangThai, string? tuKhoa, DateTime? tuNgay, DateTime? denNgay, int trang = 1)
+    public async Task<IActionResult> Index([FromQuery] BoLocDonHang boLoc)
     {
-        if (!TrangThaiDonHang.HopLe(trangThai)) trangThai = null;
-        tuKhoa = string.IsNullOrWhiteSpace(tuKhoa) ? null : tuKhoa.Trim();
+        boLoc.ChuanHoa();
+        if (!TrangThaiDonHang.HopLe(boLoc.TrangThai)) boLoc.TrangThai = null;
 
-        // Lọc chung (ngày theo giờ Việt Nam + từ khóa) — dùng cho cả số đếm trên tab
-        var loc = _context.DonHangs.AsNoTracking().AsQueryable();
-        if (tuNgay.HasValue)
-        {
-            var tu = tuNgay.Value.Date.AddHours(-7);
-            loc = loc.Where(d => d.NgayTao >= tu);
-        }
-        if (denNgay.HasValue)
-        {
-            var den = denNgay.Value.Date.AddDays(1).AddHours(-7);
-            loc = loc.Where(d => d.NgayTao < den);
-        }
-        if (tuKhoa != null)
-        {
-            var soDt = new string(tuKhoa.Where(char.IsDigit).ToArray());
-            loc = loc.Where(d => d.MaDonHang.Contains(tuKhoa) || d.HoTen.Contains(tuKhoa)
-                                 || (soDt.Length >= 3 && d.SoDienThoai.Contains(soDt)));
-        }
-
+        // Lọc chung (kỳ thời gian + từ khóa) — dùng cho số đếm trên tab
+        var loc = ApDungBoLoc(_context.DonHangs.AsNoTracking(), boLoc, theoTrangThai: false);
         var dem = await loc.GroupBy(d => d.TrangThai).Select(g => new { g.Key, SoLuong = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.SoLuong);
 
-        var query = trangThai == null ? loc : loc.Where(d => d.TrangThai == trangThai);
+        var query = boLoc.TrangThai == null ? loc : loc.Where(d => d.TrangThai == boLoc.TrangThai);
         var tongKetQua = await query.CountAsync();
         var tongSoTrang = Math.Max(1, (int)Math.Ceiling(tongKetQua / (double)SoDongMoiTrang));
-        trang = Math.Clamp(trang, 1, tongSoTrang);
+        boLoc.Trang = Math.Clamp(boLoc.Trang, 1, tongSoTrang);
 
         var donHangs = await query
             .Include(d => d.ChiTiets)
             .OrderByDescending(d => d.Id)
-            .Skip((trang - 1) * SoDongMoiTrang)
+            .Skip((boLoc.Trang - 1) * SoDongMoiTrang)
             .Take(SoDongMoiTrang)
             .ToListAsync();
 
         return View(new DonHangDanhSachViewModel
         {
             DonHangs = donHangs,
+            BoLoc = boLoc,
             DemTheoTrangThai = dem,
             TongTatCa = dem.Values.Sum(),
-            TrangThai = trangThai,
-            TuKhoa = tuKhoa,
-            TuNgay = tuNgay,
-            DenNgay = denNgay,
-            Trang = trang,
             TongSoTrang = tongSoTrang,
-            TongKetQua = tongKetQua
+            TongKetQua = tongKetQua,
+            TongHop = await TinhTongHopAsync(query)
         });
+    }
+
+    /// <summary>
+    /// GET /quan-tri/don-hang/xuat-excel?(cùng bộ lọc với danh sách) — báo cáo Excel (.xlsx) gồm 4 sheet:
+    /// Tổng hợp (số liệu + thống kê theo ngày), Đơn hàng, Chi tiết sản phẩm, Theo sản phẩm.
+    /// </summary>
+    [HttpGet("xuat-excel")]
+    public async Task<IActionResult> XuatExcel([FromQuery] BoLocDonHang boLoc, [FromServices] BaoCaoDonHangExcel baoCao)
+    {
+        boLoc.ChuanHoa();
+        if (!TrangThaiDonHang.HopLe(boLoc.TrangThai)) boLoc.TrangThai = null;
+
+        var query = ApDungBoLoc(_context.DonHangs.AsNoTracking(), boLoc, theoTrangThai: true);
+        var soDon = await query.CountAsync();
+        if (soDon > BaoCaoDonHangExcel.SoDonToiDa)
+        {
+            TempData["ThongBaoLoi"] = $"Kỳ đang chọn có {soDon:N0} đơn, vượt giới hạn {BaoCaoDonHangExcel.SoDonToiDa:N0} đơn mỗi file. Hãy chọn kỳ ngắn hơn.";
+            return Redirect("/quan-tri/don-hang" + boLoc.Query());
+        }
+
+        var donHangs = await query.Include(d => d.ChiTiets).OrderBy(d => d.NgayTao).ThenBy(d => d.Id).ToListAsync();
+        var noiDung = baoCao.Tao(donHangs, boLoc, TenNguoiDung());
+        var (tu, den) = boLoc.KhoangNgay();
+        var tenFile = "bao-cao-don-hang"
+            + (tu.HasValue ? "-" + tu.Value.ToString("yyyyMMdd") : "")
+            + (den.HasValue && den != tu ? "-" + den.Value.ToString("yyyyMMdd") : "")
+            + (boLoc.TrangThai != null ? "-" + boLoc.TrangThai : "")
+            + ".xlsx";
+        _logger.LogInformation("{Nguoi} xuất Excel {SoDon} đơn ({Ky}).", TenNguoiDung(), donHangs.Count, boLoc.MoTaKy());
+        return File(noiDung, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", tenFile);
+    }
+
+    /// <summary>Áp dụng kỳ thời gian (giờ VN → UTC), từ khóa (mã đơn / tên / SĐT) và (tùy chọn) trạng thái.</summary>
+    private static IQueryable<DonHang> ApDungBoLoc(IQueryable<DonHang> q, BoLocDonHang boLoc, bool theoTrangThai)
+    {
+        var (tuUtc, denUtc) = boLoc.KhoangUtc();
+        if (tuUtc.HasValue) q = q.Where(d => d.NgayTao >= tuUtc.Value);
+        if (denUtc.HasValue) q = q.Where(d => d.NgayTao < denUtc.Value);
+        if (boLoc.TuKhoa != null)
+        {
+            var tuKhoa = boLoc.TuKhoa;
+            var soDt = new string(tuKhoa.Where(char.IsDigit).ToArray());
+            q = q.Where(d => d.MaDonHang.Contains(tuKhoa) || d.HoTen.Contains(tuKhoa)
+                             || (soDt.Length >= 3 && d.SoDienThoai.Contains(soDt)));
+        }
+        if (theoTrangThai && boLoc.TrangThai != null) q = q.Where(d => d.TrangThai == boLoc.TrangThai);
+        return q;
+    }
+
+    private static async Task<TongHopDonHang> TinhTongHopAsync(IQueryable<DonHang> q)
+    {
+        var nhom = await q.GroupBy(d => d.TrangThai)
+            .Select(g => new { TrangThai = g.Key, SoDon = g.Count(), Tong = g.Sum(d => d.TongTien ?? 0) })
+            .ToListAsync();
+        return new TongHopDonHang
+        {
+            SoDon = nhom.Sum(x => x.SoDon),
+            TongGiaTri = nhom.Where(x => x.TrangThai != TrangThaiDonHang.DaHuy).Sum(x => x.Tong),
+            DoanhThu = nhom.Where(x => x.TrangThai == TrangThaiDonHang.HoanThanh).Sum(x => x.Tong),
+            SoDonHoanThanh = nhom.Where(x => x.TrangThai == TrangThaiDonHang.HoanThanh).Sum(x => x.SoDon),
+            SoDonHuy = nhom.Where(x => x.TrangThai == TrangThaiDonHang.DaHuy).Sum(x => x.SoDon),
+            SoDonChoBaoGia = nhom.Where(x => x.TrangThai == TrangThaiDonHang.ChoBaoGia).Sum(x => x.SoDon)
+        };
     }
 
     /// <summary>GET /quan-tri/don-hang/{id} — chi tiết đơn: khách, sản phẩm, báo giá, đổi trạng thái, lịch sử.</summary>

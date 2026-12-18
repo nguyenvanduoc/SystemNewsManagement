@@ -55,6 +55,8 @@ builder.Services.AddSingleton<ThaiBeer.Infrastructure.Services.Zalo.ZaloZnsClien
 builder.Services.AddSingleton<ThaiBeer.Infrastructure.Services.Zalo.TinHieuGuiZalo>();
 builder.Services.AddHostedService<ThaiBeer.Infrastructure.Services.Zalo.GuiZaloNenService>();
 builder.Services.AddScoped<IThongBaoDonHangService, ThaiBeer.Infrastructure.Services.Zalo.ThongBaoDonHangZaloService>();
+// Báo cáo đơn hàng xuất Excel (ClosedXML) ở /quan-tri/don-hang/xuat-excel
+builder.Services.AddSingleton<ThaiBeer.Areas.QuanTri.BaoCao.BaoCaoDonHangExcel>();
 
 // Giới hạn API thống kê: tối đa 120 request/phút cho mỗi IP (chống spam làm sai số liệu / đầy database)
 builder.Services.AddRateLimiter(options =>

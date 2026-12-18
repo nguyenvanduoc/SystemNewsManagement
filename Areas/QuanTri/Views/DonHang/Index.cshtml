@@ -10,21 +10,21 @@
         <h1 class="text-2xl font-bold text-stone-100">Đơn hàng</h1>
         <p class="text-xs text-stone-400 mt-1">Đơn khách đặt trên website. Đơn "Chờ báo giá" có sản phẩm chưa có giá: mở đơn để nhập giá rồi gọi xác nhận.</p>
     </div>
-    <form method="get" action="/quan-tri/don-hang" class="flex flex-wrap items-center gap-2">
+    <form method="get" action="/quan-tri/don-hang" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
         @if (!string.IsNullOrEmpty(Model.TrangThai))
         {
             <input type="hidden" name="trangThai" value="@Model.TrangThai" />
         }
-        <label class="relative">
+        <label class="relative col-span-2">
             <span class="sr-only">Tìm đơn</span>
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500 text-xs"></i>
-            <input type="search" name="tuKhoa" value="@Model.TuKhoa" placeholder="Mã đơn, tên, SĐT…" class="w-60 bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl pl-9 pr-3 py-2.5 text-sm text-stone-100 focus:outline-none" />
+            <input type="search" name="tuKhoa" value="@Model.TuKhoa" placeholder="Mã đơn, tên, SĐT…" class="w-full sm:w-60 bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl pl-9 pr-3 py-2.5 text-sm text-stone-100 focus:outline-none" />
         </label>
-        <label class="flex items-center gap-1.5 text-xs text-stone-400">Từ
-            <input type="date" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
+        <label class="flex items-center gap-1.5 text-xs text-stone-400 min-w-0">Từ
+            <input type="date" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="min-w-0 w-full sm:w-auto bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
         </label>
-        <label class="flex items-center gap-1.5 text-xs text-stone-400">đến
-            <input type="date" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
+        <label class="flex items-center gap-1.5 text-xs text-stone-400 min-w-0">đến
+            <input type="date" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="min-w-0 w-full sm:w-auto bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
         </label>
         <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold transition">Lọc</button>
         @if (Model.TuKhoa != null || Model.TuNgay.HasValue || Model.DenNgay.HasValue)
@@ -51,16 +51,47 @@
     }
 </div>
 
-<div class="bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden shadow-sm">
+<!-- Điện thoại: mỗi đơn là một thẻ (không phải kéo ngang bảng) -->
+<div class="md:hidden space-y-3">
+    @if (!Model.DonHangs.Any())
+    {
+        <p class="py-10 text-center text-stone-500 bg-stone-900 border border-stone-800 rounded-2xl">Không có đơn hàng nào phù hợp.</p>
+    }
+    @foreach (var d in Model.DonHangs)
+    {
+        var dauTien = d.ChiTiets.OrderBy(c => c.Id).FirstOrDefault();
+        <div class="relative bg-stone-900 border rounded-2xl p-4 @(d.TrangThai == TrangThaiDonHang.ChoBaoGia ? "border-amber-500/40" : "border-stone-800")">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <a href="/quan-tri/don-hang/@d.Id" class="font-mono font-bold text-amber-400 after:absolute after:inset-0 after:content-['']">@d.MaDonHang</a>
+                    <p class="text-[11px] text-stone-500 mt-0.5">@d.NgayTao.AddHours(7).ToString("HH:mm dd/MM/yyyy") · @KenhBanHang.Ten(d.KenhBan)</p>
+                </div>
+                <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap @MauDonHang.TrangThai(d.TrangThai)">@TrangThaiDonHang.Ten(d.TrangThai)</span>
+            </div>
+            <div class="flex items-end justify-between gap-3 mt-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-stone-100 truncate">@d.HoTen</p>
+                    <!-- relative z-10: bấm số điện thoại thì gọi, bấm chỗ khác trên thẻ thì mở đơn -->
+                    <a href="tel:@d.SoDienThoai" class="relative z-10 inline-flex items-center gap-1.5 py-1.5 text-xs text-stone-300 font-mono"><i class="fa-solid fa-phone text-amber-500 text-[10px]"></i>@d.SoDienThoai</a>
+                    <p class="text-[11px] text-stone-500 truncate">@dauTien?.TenSanPham@(d.ChiTiets.Count > 1 ? $" + {d.ChiTiets.Count - 1} SP khác" : "")</p>
+                </div>
+                <p class="shrink-0 text-base font-extrabold @(d.TongTien.HasValue ? "text-stone-100" : "text-amber-300")">@(d.TongTien.HasValue ? DinhDangTien.Vnd(d.TongTien.Value) : "Chờ báo giá")</p>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Máy tính / tablet: bảng -->
+<div class="hidden md:block bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden shadow-sm">
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm text-stone-300">
             <thead class="bg-stone-950/80 text-stone-400 uppercase text-[11px] font-bold tracking-wider border-b border-stone-800">
                 <tr>
                     <th class="py-3.5 px-4">Đơn hàng</th>
                     <th class="py-3.5 px-4">Khách hàng</th>
-                    <th class="py-3.5 px-4">Sản phẩm</th>
+                    <th class="py-3.5 px-4 hidden md:table-cell">Sản phẩm</th>
                     <th class="py-3.5 px-4 text-right">Tổng tiền</th>
-                    <th class="py-3.5 px-4">Kênh</th>
+                    <th class="py-3.5 px-4 hidden lg:table-cell">Kênh</th>
                     <th class="py-3.5 px-4">Trạng thái</th>
                     <th class="py-3.5 px-4"></th>
                 </tr>
@@ -81,9 +112,9 @@
                         </td>
                         <td class="py-3 px-4">
                             <span class="font-semibold text-stone-100">@d.HoTen</span>
-                            <a href="tel:@d.SoDienThoai" class="block text-xs text-stone-400 hover:text-amber-400 font-mono">@d.SoDienThoai</a>
+                            <a href="tel:@d.SoDienThoai" class="inline-block py-1.5 text-xs text-stone-400 hover:text-amber-400 font-mono">@d.SoDienThoai</a>
                         </td>
-                        <td class="py-3 px-4 text-xs text-stone-400 max-w-[240px]">
+                        <td class="py-3 px-4 text-xs text-stone-400 max-w-[240px] hidden md:table-cell">
                             <span class="text-stone-200 line-clamp-1">@dauTien?.TenSanPham</span>
                             @if (d.ChiTiets.Count > 1)
                             {
@@ -94,7 +125,7 @@
                         <td class="py-3 px-4 text-right font-bold @(d.TongTien.HasValue ? "text-stone-100" : "text-amber-300")">
                             @(d.TongTien.HasValue ? DinhDangTien.Vnd(d.TongTien.Value) : "Chờ báo giá")
                         </td>
-                        <td class="py-3 px-4"><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border @MauDonHang.KenhBan(d.KenhBan)">@KenhBanHang.Ten(d.KenhBan)</span></td>
+                        <td class="py-3 px-4 hidden lg:table-cell"><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border @MauDonHang.KenhBan(d.KenhBan)">@KenhBanHang.Ten(d.KenhBan)</span></td>
                         <td class="py-3 px-4"><span class="text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap @MauDonHang.TrangThai(d.TrangThai)">@TrangThaiDonHang.Ten(d.TrangThai)</span></td>
                         <td class="py-3 px-4 text-right">
                             <a href="/quan-tri/don-hang/@d.Id" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold transition">Xử lý <i class="fa-solid fa-chevron-right text-[9px]"></i></a>

@@ -66,12 +66,12 @@ public class CauHinhShipController : Controller
         var mucHopLe = new List<MucPhiShip>();
         foreach (var m in vm.Muc ?? new())
         {
+            if (string.IsNullOrWhiteSpace(m.DonToiThieu) && string.IsNullOrWhiteSpace(m.PhiShip)) continue; // dòng trống
             var nguong = DocTien.Doc(m.DonToiThieu);
             var phi = DocTien.Doc(m.PhiShip);
-            if (nguong == null && phi == null) continue; // dòng trống
             if (nguong == null || phi == null)
             {
-                ModelState.AddModelError(string.Empty, "Mỗi mức cần nhập đủ cả \"Đơn từ\" và \"Phí ship\" (nhập 0 nếu miễn phí).");
+                ModelState.AddModelError(string.Empty, "Mỗi mức cần nhập đủ cả \"Đơn từ\" và \"Phí ship\" bằng chữ số, tối đa 12 chữ số (nhập 0 nếu miễn phí).");
                 break;
             }
             mucHopLe.Add(new MucPhiShip { DonToiThieu = nguong.Value, PhiShip = phi.Value, TrangThaiHoatDong = m.TrangThaiHoatDong });

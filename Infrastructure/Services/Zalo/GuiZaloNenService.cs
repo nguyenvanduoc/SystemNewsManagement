@@ -60,6 +60,10 @@ public class GuiZaloNenService : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ThaiBeerDbContext>();
 
+        // Quản trị viên TẮT gửi tự động: tin đang chờ giữ nguyên trong hàng đợi, không gửi cho tới khi bật lại
+        var cauHinh = await scope.ServiceProvider.GetRequiredService<CauHinhZaloService>().LayAsync();
+        if (!cauHinh.BatTuDong) return;
+
         var bayGio = DateTime.UtcNow;
         var tinDenHan = await db.TinNhanZalos
             .Where(t => t.TrangThai == TrangThaiTinZalo.ChoGui && t.GuiLuc <= bayGio)
@@ -80,6 +84,14 @@ public class GuiZaloNenService : BackgroundService
 
         foreach (var tin in tinDenHan)
         {
+            // "Nhận giữ" tin trong 2 phút bằng 1 lệnh UPDATE có điều kiện (nguyên tử): khi IIS recycle, tiến trình cũ và mới
+            // chạy chồng nhau vài giây, hoặc có 2 bản website dùng chung database, thì chỉ 1 tiến trình gửi → khách không nhận tin trùng.
+            var giuDen = DateTime.UtcNow.AddMinutes(2);
+            var nhanDuoc = await db.TinNhanZalos
+                .Where(t => t.Id == tin.Id && t.TrangThai == TrangThaiTinZalo.ChoGui && t.GuiLuc <= bayGio)
+                .ExecuteUpdateAsync(u => u.SetProperty(t => t.GuiLuc, giuDen), ct);
+            if (nhanDuoc == 0) continue; // tiến trình khác đã nhận tin này
+
             KetQuaGuiZns kq;
             try
             {
@@ -107,12 +119,12 @@ public class GuiZaloNenService : BackgroundService
                 tin.TrangThai = TrangThaiTinZalo.DaGui;
                 tin.MsgId = kq.MsgId;
                 tin.DaGuiLuc = DateTime.UtcNow;
-                GhiLichSu(db, tin, $"Zalo tự động: đã gửi \"{LoaiTinZalo.Ten(tin.Loai)}\" tới {HienSo(tin.SoDienThoai)}");
+                await GhiLichSuAsync(db, tin, $"Zalo tự động: đã gửi \"{LoaiTinZalo.Ten(tin.Loai)}\" tới {HienSo(tin.SoDienThoai)}", ct);
             }
             else if (kq.LoiVinhVien || tin.SoLanThu >= SoLanThuToiDa)
             {
                 tin.TrangThai = TrangThaiTinZalo.Loi;
-                GhiLichSu(db, tin, $"Zalo tự động: gửi \"{LoaiTinZalo.Ten(tin.Loai)}\" tới {HienSo(tin.SoDienThoai)} thất bại ({kq.ThongBao})");
+                await GhiLichSuAsync(db, tin, $"Zalo tự động: gửi \"{LoaiTinZalo.Ten(tin.Loai)}\" tới {HienSo(tin.SoDienThoai)} thất bại ({kq.ThongBao})", ct);
                 _logger.LogWarning("[Zalo] Tin {Id} thất bại hẳn: {Loi}", tin.Id, kq.ThongBao);
             }
             else
@@ -135,10 +147,10 @@ public class GuiZaloNenService : BackgroundService
         return moi.AddHours(-7);
     }
 
-    private static void GhiLichSu(ThaiBeerDbContext db, TinNhanZalo tin, string ghiChu)
+    private static async Task GhiLichSuAsync(ThaiBeerDbContext db, TinNhanZalo tin, string ghiChu, CancellationToken ct)
     {
         if (tin.DonHangId == null) return;
-        var trangThai = db.DonHangs.Where(d => d.Id == tin.DonHangId).Select(d => d.TrangThai).FirstOrDefault();
+        var trangThai = await db.DonHangs.Where(d => d.Id == tin.DonHangId).Select(d => d.TrangThai).FirstOrDefaultAsync(ct);
         if (trangThai == null) return;
         db.LichSuDonHangs.Add(new LichSuDonHang
         {

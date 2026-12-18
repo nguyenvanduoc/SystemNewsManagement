@@ -122,6 +122,15 @@ public class DonHangController : Controller
         var nguoi = TenNguoiDung();
         var trangThaiCu = don.TrangThai;
 
+        // Ô có chữ mà đọc không ra số hợp lệ (vd quá 12 chữ số): báo lỗi, không lưu gì
+        var oSai = vm.Dong.Where(d => !string.IsNullOrWhiteSpace(d.DonGia) && DocTien.Doc(d.DonGia) == null).Select(d => d.DonGia!.Trim()).ToList();
+        if (!string.IsNullOrWhiteSpace(vm.PhiShip) && DocTien.Doc(vm.PhiShip) == null) oSai.Add(vm.PhiShip.Trim());
+        if (!daKetThuc && oSai.Count > 0)
+        {
+            TempData["ThongBaoLoi"] = $"Số tiền không hợp lệ: {string.Join(", ", oSai.Select(x => x.Length > 20 ? x[..20] + "…" : x))}. Chỉ nhập chữ số, tối đa 12 chữ số (999.999.999.999đ).";
+            return Redirect($"/quan-tri/don-hang/{id}");
+        }
+
         if (!daKetThuc)
         {
             foreach (var nhap in vm.Dong)

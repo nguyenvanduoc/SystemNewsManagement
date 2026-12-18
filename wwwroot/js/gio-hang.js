@@ -158,6 +158,26 @@
         henGio = setTimeout(veTrangGioHang, 300);
     }
 
+    // Kết quả tính tiền gần nhất (theo đúng nội dung giỏ) lưu trong sessionStorage: mở lại trang giỏ hàng là hiện ngay,
+    // không phải chờ API; ngay sau đó vẫn gọi API để cập nhật giá mới nhất.
+    var KHOA_KQ = "thaibeer_gio_hang_kq";
+    function docKetQuaDaLuu(ds) {
+        try {
+            var luu = JSON.parse(sessionStorage.getItem(KHOA_KQ) || "null");
+            return luu && luu.gio === JSON.stringify(ds) ? luu.kq : null;
+        } catch (e) { return null; }
+    }
+    function luuKetQua(ds, kq) {
+        try { sessionStorage.setItem(KHOA_KQ, JSON.stringify({ gio: JSON.stringify(ds), kq: kq })); } catch (e) { }
+    }
+
+    function veKetQuaGioHang(app, kq) {
+        app.querySelector("[data-gh-danh-sach]").innerHTML = kq.dong.map(veDong).join("");
+        app.querySelector("[data-gh-tom-tat]").innerHTML = veTomTat(kq, true);
+        app.querySelector("[data-gh-ship]").innerHTML = veThanhShip(kq);
+        hienTrang(app, "co-hang");
+    }
+
     var lanVe = 0;
     function veTrangGioHang() {
         var app = document.getElementById("gioHangApp");
@@ -167,18 +187,20 @@
 
         if (!ds.length) { hienTrang(app, "trong"); return; }
 
+        var daLuu = docKetQuaDaLuu(ds);
+        if (daLuu && daLuu.dong && daLuu.dong.length) veKetQuaGioHang(app, daLuu);
+
         app.setAttribute("aria-busy", "true");
         goiApiTinhTien(ds).then(function (kq) {
             if (ma !== lanVe) return; // đã có lần vẽ mới hơn
             boKhoiGio(kq.khongConBan);
             if (!kq.dong.length) { hienTrang(app, "trong"); return; }
-
-            app.querySelector("[data-gh-danh-sach]").innerHTML = kq.dong.map(veDong).join("");
-            app.querySelector("[data-gh-tom-tat]").innerHTML = veTomTat(kq, true);
-            app.querySelector("[data-gh-ship]").innerHTML = veThanhShip(kq);
-            hienTrang(app, "co-hang");
+            luuKetQua(docGio(), kq);
+            // Ô số lượng đang được gõ thì không vẽ lại (tránh mất con trỏ); lần đổi kế tiếp sẽ vẽ
+            if (document.activeElement && document.activeElement.hasAttribute("data-gh-sl")) return;
+            veKetQuaGioHang(app, kq);
         }).catch(function () {
-            if (ma === lanVe) hienTrang(app, "loi");
+            if (ma === lanVe && !daLuu) hienTrang(app, "loi");
         }).finally(function () { app.removeAttribute("aria-busy"); });
     }
 
@@ -329,7 +351,7 @@
     function khoiTao() {
         // Trang "Đặt hàng thành công": xóa giỏ
         if (document.querySelector("[data-xoa-gio-hang]")) {
-            try { localStorage.removeItem(KHOA); } catch (e) { }
+            try { localStorage.removeItem(KHOA); sessionStorage.removeItem(KHOA_KQ); } catch (e) { }
         }
         capNhatIcon();
         veTrangGioHang();

@@ -212,8 +212,43 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Yêu cầu sai định dạng / quá lớn (BadHttpRequestException của Kestrel): trả đúng mã 400/413,
+// không để trang lỗi đổi thành 500 và ghi log lỗi mỗi lần (tránh bị spam làm đầy log).
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (BadHttpRequestException ex) when (!context.Response.HasStarted)
+    {
+        context.Response.Clear();
+        context.Response.StatusCode = ex.StatusCode;
+    }
+});
+
 app.UseHttpsRedirection();
 app.UseResponseCompression();
+
+// Trang có dữ liệu riêng tư (Quản trị, đăng nhập, giỏ hàng, đặt hàng): trình duyệt / proxy KHÔNG được lưu lại
+// (máy dùng chung bấm Back không xem lại được đơn hàng, SĐT khách) và máy tìm kiếm không lập chỉ mục.
+app.Use(async (context, next) =>
+{
+    var duongDan = context.Request.Path;
+    if (duongDan.StartsWithSegments("/quan-tri") || duongDan.StartsWithSegments("/adminthaibeer")
+        || duongDan.StartsWithSegments("/gio-hang") || duongDan.StartsWithSegments("/dat-hang")
+        || duongDan.StartsWithSegments("/api/gio-hang"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store, no-cache, max-age=0";
+            context.Response.Headers.Pragma = "no-cache";
+            context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+            return Task.CompletedTask;
+        });
+    }
+    await next();
+});
 
 // Ảnh thu nhỏ theo yêu cầu: /uploads/...?w=480 (tạo 1 lần, lưu App_Data/anh-thu-nho) - phải đứng trước UseStaticFiles
 app.UseMiddleware<AnhThuNhoMiddleware>();

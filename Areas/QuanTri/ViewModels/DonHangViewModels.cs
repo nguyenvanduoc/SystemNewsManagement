@@ -76,7 +76,8 @@ public static class DocTien
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
         var so = new string(s.Where(char.IsDigit).ToArray());
-        if (so.Length == 0 || so.Length > 15) return null;
+        // Tối đa 12 chữ số (999 tỷ): nhân số lượng tối đa 999 vẫn nằm trong cột decimal(18,0), không gây lỗi tràn số
+        if (so.Length == 0 || so.Length > 12) return null;
         return decimal.Parse(so);
     }
 }

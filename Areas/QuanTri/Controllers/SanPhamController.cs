@@ -78,6 +78,7 @@ public class SanPhamController : Controller
             ModelState.AddModelError(nameof(vm.TapTinHinhAnh), "Vui lòng tải lên ảnh đại diện hoặc chọn ảnh cho sản phẩm.");
         }
 
+        KiemTraGiaBan(vm);
         if (!ModelState.IsValid)
         {
             vm.DanhSachDanhMuc = await LayDanhSachChonDanhMucAsync();
@@ -213,6 +214,7 @@ public class SanPhamController : Controller
         if (id != vm.Id)
             return BadRequest();
 
+        KiemTraGiaBan(vm);
         if (!ModelState.IsValid)
         {
             vm.DanhSachDanhMuc = await LayDanhSachChonDanhMucAsync();
@@ -351,4 +353,11 @@ public class SanPhamController : Controller
     }
 
     private static string? KhongRong(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    /// <summary>Ô giá có chữ mà không đọc được (vd quá 12 chữ số) thì báo lỗi thay vì âm thầm thành "Liên hệ".</summary>
+    private void KiemTraGiaBan(SanPhamUpsertViewModel vm)
+    {
+        if (!string.IsNullOrWhiteSpace(vm.GiaBan) && DocTien.Doc(vm.GiaBan) == null)
+            ModelState.AddModelError(nameof(vm.GiaBan), "Giá không hợp lệ: chỉ nhập chữ số, tối đa 12 chữ số (999.999.999.999đ).");
+    }
 }

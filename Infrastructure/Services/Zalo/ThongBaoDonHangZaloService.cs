@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using ThaiBeer.Core.Common;
 using ThaiBeer.Core.Domain.Common;
 using ThaiBeer.Core.Domain.Entities;
@@ -54,6 +55,12 @@ public class ThongBaoDonHangZaloService : IThongBaoDonHangService
 
         var sdtKhach = SoZalo.ChuanHoa(donHang.SoDienThoai);
         if (sdtKhach == null) { _logger.LogWarning("[Zalo] Đơn {Ma}: số điện thoại không hợp lệ để gửi Zalo.", donHang.MaDonHang); return; }
+
+        // Chuyển qua lại "Đang giao" nhiều lần không gửi trùng cho khách (mỗi tin ZNS đều tính phí).
+        // Tin trước bị Lỗi thì vẫn cho xếp tin mới.
+        var daCo = await _context.TinNhanZalos.AnyAsync(t => t.DonHangId == donHang.Id
+            && t.Loai == LoaiTinZalo.DangGiaoKhach && t.TrangThai != TrangThaiTinZalo.Loi);
+        if (daCo) { _logger.LogInformation("[Zalo] Đơn {Ma} đã có tin đang giao, không gửi lại.", donHang.MaDonHang); return; }
 
         XepTin(donHang, LoaiTinZalo.DangGiaoKhach, sdtKhach, ch.MauDangGiaoKhach!, DuLieuKhach(donHang));
         await LuuVaDanhThucAsync();

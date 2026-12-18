@@ -7,6 +7,7 @@ using ThaiBeer.Core.Common;
 using ThaiBeer.Core.Interfaces;
 using ThaiBeer.Infrastructure.Data;
 using ThaiBeer.Infrastructure.Services;
+using ThaiBeer.Infrastructure.Web;
 using ThaiBeer.ViewModels;
 
 namespace ThaiBeer.Controllers;
@@ -48,6 +49,7 @@ public class GioHangController : Controller
     /// </summary>
     [HttpPost("api/gio-hang/tinh-tien")]
     [IgnoreAntiforgeryToken]
+    [GioiHanDungLuong(32 * 1024)] // giỏ tối đa 50 dòng chỉ vài KB: chặn gửi dữ liệu khổng lồ làm nặng máy chủ
     [EnableRateLimiting(ChinhSachTinhTien)]
     public async Task<IActionResult> TinhTien([FromBody] List<DongGioHangYeuCau>? dong)
     {
@@ -66,6 +68,7 @@ public class GioHangController : Controller
     /// </summary>
     [HttpPost("dat-hang")]
     [ValidateAntiForgeryToken]
+    [GioiHanDungLuong(64 * 1024)]
     [EnableRateLimiting(ChinhSachDatHang)]
     [OutputCache(NoStore = true)]
     public async Task<IActionResult> DatHang(DatHangViewModel vm)

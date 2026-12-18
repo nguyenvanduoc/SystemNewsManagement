@@ -1,0 +1,238 @@
+@model DonHang
+@using ThaiBeer.Core.Common
+@using ThaiBeer.Core.Domain.Common
+@{
+    var don = Model;
+    ViewData["Title"] = "Đơn " + don.MaDonHang;
+    var daKetThuc = don.TrangThai is TrangThaiDonHang.HoanThanh or TrangThaiDonHang.DaHuy;
+    var conChoBaoGia = don.ChiTiets.Any(c => c.DonGia <= 0);
+    var dongs = don.ChiTiets.OrderBy(c => c.Id).ToList();
+
+    // Bước tiếp theo gợi ý cho từng trạng thái (nút chính); các trạng thái khác chọn ở ô "Chuyển sang"
+    var buocTiep = don.TrangThai switch
+    {
+        TrangThaiDonHang.Moi => new[] { TrangThaiDonHang.DaXacNhan },
+        TrangThaiDonHang.DaXacNhan => new[] { TrangThaiDonHang.DangGiao },
+        TrangThaiDonHang.DangGiao => new[] { TrangThaiDonHang.HoanThanh },
+        _ => Array.Empty<string>()
+    };
+    const string oNhapTien = "w-32 bg-stone-950 border border-stone-700 hover:border-stone-600 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg px-3 py-2 text-sm text-right font-semibold text-stone-100 focus:outline-none";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div class="flex items-center gap-3">
+        <a href="/quan-tri/don-hang" class="w-10 h-10 rounded-xl bg-stone-900 border border-stone-800 hover:bg-stone-800 flex items-center justify-center text-stone-300" aria-label="Về danh sách đơn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div>
+            <h1 class="text-2xl font-bold text-stone-100 font-mono flex items-center gap-3">
+                @don.MaDonHang
+                <span class="text-xs font-sans font-bold px-2.5 py-1 rounded-full border @MauDonHang.TrangThai(don.TrangThai)">@TrangThaiDonHang.Ten(don.TrangThai)</span>
+            </h1>
+            <p class="text-xs text-stone-400 mt-1">Đặt lúc @don.NgayTao.AddHours(7).ToString("HH:mm dd/MM/yyyy") · Kênh @KenhBanHang.Ten(don.KenhBan) · Thanh toán khi nhận (COD)</p>
+        </div>
+    </div>
+    <a href="/quan-tri/don-hang/@don.Id/in" target="_blank" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-sm font-semibold transition">
+        <i class="fa-solid fa-print"></i> In phiếu giao hàng
+    </a>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+    <div class="xl:col-span-2 space-y-6">
+        <!-- Khách hàng -->
+        <section class="bg-stone-900 border border-stone-800 rounded-2xl p-5">
+            <h2 class="text-sm font-bold text-stone-100 mb-3 flex items-center gap-2"><i class="fa-solid fa-user text-amber-500"></i> Người nhận</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                    <p class="text-stone-100 font-semibold">@don.HoTen</p>
+                    <a href="tel:@don.SoDienThoai" class="inline-flex items-center gap-1.5 mt-1 text-amber-400 hover:underline font-mono font-semibold"><i class="fa-solid fa-phone text-xs"></i>@don.SoDienThoai</a>
+                    @if (!string.IsNullOrEmpty(don.Email))
+                    {
+                        <p class="text-xs text-stone-400 mt-1">@don.Email</p>
+                    }
+                </div>
+                <div>
+                    <p class="text-stone-300 leading-relaxed">@don.DiaChi</p>
+                    @if (!string.IsNullOrEmpty(don.GhiChu))
+                    {
+                        <p class="text-xs text-amber-200/80 bg-amber-500/5 border border-amber-500/20 rounded-lg px-3 py-2 mt-2"><b>Khách ghi chú:</b> @don.GhiChu</p>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Sản phẩm & báo giá -->
+        <form method="post" action="/quan-tri/don-hang/@don.Id/cap-nhat" class="bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden" id="formBaoGia">
+            @Html.AntiForgeryToken()
+            <div class="px-5 py-4 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-bold text-stone-100 flex items-center gap-2"><i class="fa-solid fa-receipt text-amber-500"></i> Sản phẩm &amp; báo giá</h2>
+                @if (conChoBaoGia && !daKetThuc)
+                {
+                    <span class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-full px-3 py-1">Nhập giá cho các ô viền vàng rồi bấm Lưu</span>
+                }
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-stone-300">
+                    <thead class="text-stone-400 uppercase text-[11px] font-bold tracking-wider bg-stone-950/60">
+                        <tr>
+                            <th class="py-3 px-5 text-left">Sản phẩm</th>
+                            <th class="py-3 px-3 text-right">Đơn giá (đ)</th>
+                            <th class="py-3 px-3 text-center">SL</th>
+                            <th class="py-3 px-5 text-right">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-800/80">
+                        @for (var i = 0; i < dongs.Count; i++)
+                        {
+                            var d = dongs[i];
+                            <tr>
+                                <td class="py-3 px-5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-11 h-12 rounded-lg bg-stone-950 border border-stone-800 flex items-center justify-center overflow-hidden shrink-0">
+                                            <img src="@ThaiBeer.Infrastructure.Services.AnhThuNho.Url(d.HinhAnh, 320)" alt="" class="max-h-full max-w-full object-contain p-1" onerror="this.onerror=null;this.src='/images/no-image.svg'" />
+                                        </div>
+                                        <div>
+                                            @if (d.SanPhamId.HasValue)
+                                            {
+                                                <a href="/quan-tri/san-pham/chinh-sua/@d.SanPhamId" class="font-semibold text-stone-100 hover:text-amber-400">@d.TenSanPham</a>
+                                            }
+                                            else
+                                            {
+                                                <span class="font-semibold text-stone-100">@d.TenSanPham</span>
+                                                <span class="text-[10px] text-stone-500">(sản phẩm đã xóa)</span>
+                                            }
+                                            <span class="block text-xs text-stone-500">@d.QuyCach</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3 text-right">
+                                    <input type="hidden" name="Dong[@i].Id" value="@d.Id" />
+                                    <input type="text" inputmode="numeric" name="Dong[@i].DonGia" value="@(d.DonGia > 0 ? DinhDangTien.So(d.DonGia) : "")" placeholder="Nhập giá" data-don-gia data-so-luong="@d.SoLuong"
+                                           class="@oNhapTien @(d.DonGia <= 0 ? "!border-amber-500" : "")" @(daKetThuc ? "disabled" : "") aria-label="Đơn giá @d.TenSanPham" />
+                                </td>
+                                <td class="py-3 px-3 text-center font-semibold text-stone-100">@d.SoLuong</td>
+                                <td class="py-3 px-5 text-right font-semibold text-stone-100" data-thanh-tien>@(d.DonGia > 0 ? DinhDangTien.Vnd(d.ThanhTien) : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="px-5 py-4 border-t border-stone-800 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="space-y-3">
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-stone-300 mb-1.5">Phí ship (đ)</span>
+                        <input type="text" inputmode="numeric" name="PhiShip" value="@(don.PhiShip.HasValue ? DinhDangTien.So(don.PhiShip.Value) : "")" placeholder="Để trống = tự tính theo cấu hình" class="@oNhapTien w-full !text-left" @(daKetThuc ? "disabled" : "") />
+                        <span class="block text-[11px] text-stone-500 mt-1">Nhập 0 nếu miễn phí. Để trống thì hệ thống tự tính theo <a href="/quan-tri/cau-hinh-ship" class="text-amber-400 hover:underline">bảng phí ship</a>.</span>
+                    </label>
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-stone-300 mb-1.5">Ghi chú nội bộ (khách không thấy)</span>
+                        <textarea name="GhiChuNoiBo" rows="2" class="w-full bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-lg px-3 py-2 text-sm text-stone-100 focus:outline-none">@don.GhiChuNoiBo</textarea>
+                    </label>
+                </div>
+                <div class="bg-stone-950/60 border border-stone-800 rounded-xl p-4 space-y-2 text-sm self-start">
+                    <div class="flex justify-between text-stone-400"><span>Tạm tính</span><span class="font-semibold text-stone-100">@DinhDangTien.Vnd(don.TamTinh)@(conChoBaoGia ? " + ?" : "")</span></div>
+                    <div class="flex justify-between text-stone-400"><span>Phí ship</span><span class="font-semibold text-stone-100">@(don.PhiShip.HasValue ? (don.PhiShip == 0 ? "Miễn phí" : DinhDangTien.Vnd(don.PhiShip.Value)) : "Chưa có")</span></div>
+                    <div class="flex justify-between pt-2 border-t border-stone-800"><span class="font-bold text-stone-100">Tổng thu khách</span><span class="text-lg font-extrabold text-amber-400">@(don.TongTien.HasValue ? DinhDangTien.Vnd(don.TongTien.Value) : "Chờ báo giá")</span></div>
+                    <p class="text-[11px] text-stone-500">Số tiền được tính lại sau khi bấm Lưu.</p>
+                </div>
+            </div>
+
+            <div class="px-5 py-4 border-t border-stone-800 flex flex-wrap justify-end gap-2">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-100 text-sm font-semibold transition">Lưu</button>
+                @if (!daKetThuc && don.TrangThai is TrangThaiDonHang.Moi or TrangThaiDonHang.ChoBaoGia)
+                {
+                    <button type="submit" name="XacNhanLuon" value="true" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold transition">Lưu báo giá &amp; xác nhận đơn</button>
+                }
+            </div>
+        </form>
+    </div>
+
+    <div class="space-y-6">
+        <!-- Đổi trạng thái -->
+        <section class="bg-stone-900 border border-stone-800 rounded-2xl p-5">
+            <h2 class="text-sm font-bold text-stone-100 mb-4 flex items-center gap-2"><i class="fa-solid fa-truck-fast text-amber-500"></i> Trạng thái đơn</h2>
+            <form method="post" action="/quan-tri/don-hang/@don.Id/doi-trang-thai" class="space-y-3">
+                @Html.AntiForgeryToken()
+                <textarea name="ghiChu" rows="2" maxlength="500" placeholder="Ghi chú cho lần đổi trạng thái (không bắt buộc), vd mã vận đơn…" class="w-full bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-lg px-3 py-2 text-sm text-stone-100 focus:outline-none"></textarea>
+                @foreach (var tt in buocTiep)
+                {
+                    <button type="submit" name="trangThaiMoi" value="@tt" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-arrow-right"></i> Chuyển sang "@TrangThaiDonHang.Ten(tt)"
+                    </button>
+                }
+                @if (don.TrangThai == TrangThaiDonHang.ChoBaoGia)
+                {
+                    <p class="text-xs text-amber-300/90 bg-amber-500/5 border border-amber-500/20 rounded-lg px-3 py-2">Đơn đang chờ báo giá: nhập giá ở khung bên trái rồi bấm <b>Lưu báo giá &amp; xác nhận đơn</b>.</p>
+                }
+                <div class="flex gap-2">
+                    <select name="trangThaiKhac" id="chonTrangThai" class="flex-1 bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-lg px-3 py-2 text-sm text-stone-100" aria-label="Chọn trạng thái khác">
+                        <option value="">Chuyển sang trạng thái khác…</option>
+                        @foreach (var tt in TrangThaiDonHang.TatCa.Where(t => t != don.TrangThai))
+                        {
+                            <option value="@tt">@TrangThaiDonHang.Ten(tt)</option>
+                        }
+                    </select>
+                    <button type="submit" formnovalidate data-xac-nhan-doi class="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-100 text-sm font-semibold transition">Đổi</button>
+                </div>
+                @if (don.TrangThai != TrangThaiDonHang.DaHuy)
+                {
+                    <button type="submit" name="trangThaiMoi" value="@TrangThaiDonHang.DaHuy" onclick="return confirm('Hủy đơn @don.MaDonHang?')" class="w-full px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-sm font-semibold transition">Hủy đơn</button>
+                }
+            </form>
+        </section>
+
+        <!-- Lịch sử -->
+        <section class="bg-stone-900 border border-stone-800 rounded-2xl p-5">
+            <h2 class="text-sm font-bold text-stone-100 mb-4 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Lịch sử xử lý</h2>
+            <ol class="relative border-l border-stone-700 ml-2 space-y-4">
+                @foreach (var ls in don.LichSus.OrderByDescending(l => l.ThoiDiem).ThenByDescending(l => l.Id))
+                {
+                    <li class="ml-4">
+                        <span class="absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <p class="text-xs text-stone-500">@ls.ThoiDiem.AddHours(7).ToString("HH:mm dd/MM/yyyy") · @ls.NguoiThucHien</p>
+                        <p class="text-sm text-stone-200 mt-0.5">
+                            @if (ls.TrangThaiCu != null && ls.TrangThaiCu != ls.TrangThaiMoi)
+                            {
+                                <span>@TrangThaiDonHang.Ten(ls.TrangThaiCu) → <b>@TrangThaiDonHang.Ten(ls.TrangThaiMoi)</b></span>
+                            }
+                            else if (ls.TrangThaiCu == null)
+                            {
+                                <b>@TrangThaiDonHang.Ten(ls.TrangThaiMoi)</b>
+                            }
+                        </p>
+                        @if (!string.IsNullOrEmpty(ls.GhiChu))
+                        {
+                            <p class="text-xs text-stone-400 mt-0.5">@ls.GhiChu</p>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Báo giá: gõ đơn giá thì tự thêm dấu chấm ngăn cách và cập nhật cột Thành tiền ngay
+        (function () {
+            function so(v) { return parseInt(String(v || "").replace(/\D/g, ""), 10) || 0; }
+            function tien(n) { return n.toLocaleString("vi-VN") + "đ"; }
+            document.querySelectorAll("#formBaoGia input[inputmode=numeric]").forEach(function (o) {
+                o.addEventListener("input", function () {
+                    var n = so(o.value);
+                    o.value = o.value.trim() === "" ? "" : n.toLocaleString("vi-VN");
+                    if (o.hasAttribute("data-don-gia")) {
+                        var o2 = o.closest("tr").querySelector("[data-thanh-tien]");
+                        o2.textContent = n > 0 ? tien(n * so(o.getAttribute("data-so-luong"))) : "—";
+                        o.classList.toggle("!border-amber-500", n <= 0);
+                    }
+                });
+            });
+            // Ô chọn trạng thái: bắt buộc chọn trước khi bấm Đổi
+            var nutDoi = document.querySelector("[data-xac-nhan-doi]");
+            if (nutDoi) nutDoi.addEventListener("click", function (e) {
+                var chon = document.getElementById("chonTrangThai");
+                if (!chon.value) { e.preventDefault(); chon.focus(); }
+            });
+        })();
+    </script>
+}

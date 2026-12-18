@@ -1,5 +1,6 @@
 @model ThaiBeer.ViewModels.SanPhamChiTietViewModel
 @using ThaiBeer.Infrastructure.Services
+@using ThaiBeer.Core.Common
 @{
     var sp = Model.SanPham;
     ViewData["Title"] = sp.TenSanPham;
@@ -146,9 +147,17 @@
                 <span>Lượt xem: <strong class="text-[#B30D14] font-semibold">@sp.LuotXem.ToString("N0")</strong></span>
             </div>
 
-            <!-- Giá: Liên hệ chuẩn thaibeer.vn -->
-            <div class="text-2xl sm:text-[26px] font-bold text-[#B30D14]">
-                Liên hệ
+            <!-- Giá bán (chưa có giá thì "Liên hệ", vẫn thêm vào giỏ được và shop sẽ gọi báo giá) -->
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span class="text-2xl sm:text-[26px] font-bold text-[#B30D14]">@DinhDangTien.GiaHienThi(sp.GiaBan)</span>
+                @if (!string.IsNullOrWhiteSpace(sp.QuyCachDongGoi))
+                {
+                    <span class="text-sm text-[#555555]">/ @sp.QuyCachDongGoi</span>
+                }
+                @if (!sp.CoGia)
+                {
+                    <span class="text-xs text-[#666666]">· Cứ thêm vào giỏ, shop sẽ gọi báo giá</span>
+                }
             </div>
 
             <!-- Khung Mô Tả Màu Đỏ Chuẩn ThaiBeer.vn (Tăng lên 1 size) -->
@@ -183,17 +192,63 @@
                 </div>
             </div>
 
-            <!-- CTA Actions (Liên Hệ Đại Lý / Đặt Hàng Chuẩn B2B) -->
-            <div class="pt-4 border-t border-gray-100 space-y-3">
-                <div class="flex flex-wrap items-center gap-4">
-                    <a href="/lien-he" class="flex-1 text-center py-3.5 px-6 rounded-full bg-[#007A29] hover:bg-[#006020] text-white font-bold text-xs uppercase tracking-wider shadow-md transition hover:scale-[1.02] flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-handshake"></i>
-                        <span>LIÊN HỆ MUA ĐẠI LÝ / ĐẶT HÀNG</span>
-                    </a>
-                    <a href="tel:0965156658" class="py-3.5 px-6 rounded-full bg-white hover:bg-gray-100 text-[#222222] font-bold text-xs border border-gray-300 transition shadow-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-phone text-[#007A29]"></i>
-                        <span>Hotline: 0965 156 658</span>
-                    </a>
+            <!-- Mua hàng: chọn số lượng, thêm vào giỏ / mua ngay, hoặc mua trên sàn TMĐT -->
+            <div class="pt-4 border-t border-gray-100 space-y-4">
+                @if (Model.NguongMienPhiShip.HasValue)
+                {
+                    <div class="flex items-center gap-2.5 bg-[#EEF8F1] text-[#165C31] rounded-xl px-4 py-2.5 text-sm">
+                        <i class="fa-solid fa-truck-fast"></i>
+                        <span>Đơn từ <strong>@DinhDangTien.Vnd(Model.NguongMienPhiShip.Value)</strong> được miễn phí giao hàng</span>
+                    </div>
+                }
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center border border-[#CFE0D5] rounded-full h-12 bg-white" data-o-so-luong>
+                        <button type="button" data-giam-sl class="w-12 h-12 flex items-center justify-center text-xl text-[#0B5D2A] hover:bg-[#EEF8F1] rounded-l-full transition" aria-label="Giảm số lượng">−</button>
+                        <input type="number" min="1" max="999" value="1" inputmode="numeric" data-so-luong-cho="@sp.Id" aria-label="Số lượng" class="o-so-luong w-12 h-10 text-center font-bold text-base text-[#1F2A24] bg-transparent border-0 focus:outline-none" />
+                        <button type="button" data-tang-sl class="w-12 h-12 flex items-center justify-center text-xl text-[#0B5D2A] hover:bg-[#EEF8F1] rounded-r-full transition" aria-label="Tăng số lượng">+</button>
+                    </div>
+                    <button type="button" data-them-gio="@sp.Id" class="flex-1 min-w-[180px] h-12 rounded-full bg-[#007A29] hover:bg-[#006020] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cart-plus"></i>
+                        <span>Thêm vào giỏ</span>
+                    </button>
+                    <button type="button" data-mua-ngay="@sp.Id" class="h-12 px-6 rounded-full border-2 border-[#007A29] text-[#007A29] hover:bg-[#EEF8F1] font-bold text-sm transition">
+                        Mua ngay
+                    </button>
+                </div>
+
+                @if (Model.LinkShopee != null || Model.LinkTikTok != null)
+                {
+                    <div class="flex items-center gap-3 text-[11px] font-bold text-[#7A8A81] tracking-wider">
+                        <span class="flex-1 h-px bg-[#DCE8E0]"></span>HOẶC MUA TRÊN SÀN<span class="flex-1 h-px bg-[#DCE8E0]"></span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        @if (Model.LinkShopee != null)
+                        {
+                            <a href="@Model.LinkShopee" target="_blank" rel="noopener nofollow" data-turbo="false" class="h-12 rounded-xl bg-[#FFF1EC] hover:bg-[#FFE6DC] border border-[#FFD3C4] text-[#C2381A] font-bold text-sm flex items-center justify-center gap-2.5 transition">
+                                <span class="w-7 h-7 rounded-lg bg-[#EE4D2D] text-white flex items-center justify-center"><i class="fa-solid fa-bag-shopping text-xs"></i></span>
+                                Xem trên Shopee
+                            </a>
+                        }
+                        @if (Model.LinkTikTok != null)
+                        {
+                            <a href="@Model.LinkTikTok" target="_blank" rel="noopener nofollow" data-turbo="false" class="h-12 rounded-xl bg-[#F1F2F4] hover:bg-[#E6E8EC] border border-[#D9DCE1] text-[#111111] font-bold text-sm flex items-center justify-center gap-2.5 transition">
+                                <span class="w-7 h-7 rounded-lg bg-[#111111] text-white flex items-center justify-center"><i class="fa-brands fa-tiktok text-xs"></i></span>
+                                Xem trên TikTok Shop
+                            </a>
+                        }
+                    </div>
+                }
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div class="bg-white border border-gray-200 rounded-xl px-3.5 py-3"><strong class="block text-[#0B3D1E]">Hàng chính hãng</strong><span class="text-[#666666]">Từ nhà máy Sài Gòn Cửu Long</span></div>
+                    <div class="bg-white border border-gray-200 rounded-xl px-3.5 py-3"><strong class="block text-[#0B3D1E]">Thanh toán khi nhận</strong><span class="text-[#666666]">Kiểm tra hàng rồi trả tiền</span></div>
+                    <div class="bg-white border border-gray-200 rounded-xl px-3.5 py-3"><strong class="block text-[#0B3D1E]">Chỉ bán cho 18+</strong><span class="text-[#666666]">Theo quy định về rượu bia</span></div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#555555]">
+                    <a href="tel:0965156658" class="inline-flex items-center gap-1.5 font-semibold hover:text-[#007A29] transition"><i class="fa-solid fa-phone text-[#007A29]"></i> Hotline: 0965 156 658</a>
+                    <a href="/lien-he" class="inline-flex items-center gap-1.5 font-semibold hover:text-[#007A29] transition"><i class="fa-solid fa-handshake text-[#007A29]"></i> Mua số lượng lớn / đăng ký đại lý</a>
                 </div>
             </div>
         </div>

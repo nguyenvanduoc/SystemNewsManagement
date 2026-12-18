@@ -59,6 +59,22 @@ public class SanPhamUpsertViewModel
     [Display(Name = "Quy cách đóng gói")]
     public string QuyCachDongGoi { get; set; } = "Thùng 24 lon 330ml";
 
+    /// <summary>Giá bán 1 đơn vị theo quy cách, gõ dạng "360.000". Để trống = "Liên hệ" (vẫn thêm vào giỏ, chờ báo giá).</summary>
+    [MaxLength(20)]
+    [RegularExpression(@"^[0-9.,\s]*đ?$", ErrorMessage = "Giá chỉ gồm chữ số, vd 360.000")]
+    [Display(Name = "Giá bán (đ)")]
+    public string? GiaBan { get; set; }
+
+    [MaxLength(500)]
+    [Url(ErrorMessage = "Link Shopee không hợp lệ (cần https://...)")]
+    [Display(Name = "Link Shopee của sản phẩm")]
+    public string? LinkShopee { get; set; }
+
+    [MaxLength(500)]
+    [Url(ErrorMessage = "Link TikTok Shop không hợp lệ (cần https://...)")]
+    [Display(Name = "Link TikTok Shop của sản phẩm")]
+    public string? LinkTikTok { get; set; }
+
     [Display(Name = "Hiển thị lên Trang Chủ")]
     public bool HienThiTrangChu { get; set; } = true;
 

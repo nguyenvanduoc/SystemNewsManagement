@@ -58,6 +58,23 @@ public class SanPham : BaseEntity
 
     public int LuotXem { get; set; } = 0;
 
+    /// <summary>Giá bán 1 đơn vị (theo QuyCachDongGoi), VNĐ. NULL hoặc 0 = chưa có giá: hiển thị "Liên hệ", vẫn thêm vào giỏ được (giá 0đ, chờ báo giá).</summary>
+    [Column(TypeName = "decimal(18,0)")]
+    public decimal? GiaBan { get; set; }
+
+    /// <summary>Link sản phẩm trên Shopee. Để trống thì dùng link gian hàng chung (trang Cấu hình phí ship).</summary>
+    [MaxLength(500)]
+    [Column(TypeName = "varchar(500)")]
+    public string? LinkShopee { get; set; }
+
+    /// <summary>Link sản phẩm trên TikTok Shop. Để trống thì dùng link gian hàng chung.</summary>
+    [MaxLength(500)]
+    [Column(TypeName = "varchar(500)")]
+    public string? LinkTikTok { get; set; }
+
+    [NotMapped]
+    public bool CoGia => GiaBan.HasValue && GiaBan.Value > 0;
+
     // Khóa ngoại tới DanhMuc
     public int DanhMucId { get; set; }
 

@@ -32,6 +32,7 @@ public static class DbInitializer
         // 3. Bảng tài khoản đăng nhập Quản trị + tài khoản quản trị đầu tiên
         await DamBaoBangNguoiDungAsync(context);
         await DamBaoBangThongKeAsync(context);
+        await DamBaoBangGioHangAsync(context);
         await KhoiTaoTaiKhoanQuanTriAsync(context, configuration, logger);
 
         // 4. Nếu database đã có dữ liệu danh mục hoặc sản phẩm, dừng lại ngay lập tức.
@@ -121,6 +122,119 @@ public static class DbInitializer
                 CREATE INDEX IX_LuotXemTrangs_PhienTruyCapId ON LuotXemTrangs (PhienTruyCapId);
             END
         ");
+    }
+
+    /// <summary>
+    /// Giỏ hàng / đơn hàng: thêm cột giá + link sàn cho SanPhams (nếu thiếu) và tạo các bảng
+    /// DonHangs, ChiTietDonHangs, LichSuDonHangs, MucPhiShips, CauHinhs trên database đã tồn tại.
+    /// Các mức phí ship mặc định chỉ được chèn đúng 1 lần khi bảng MucPhiShips vừa được tạo.
+    /// </summary>
+    private static async Task DamBaoBangGioHangAsync(ThaiBeerDbContext context)
+    {
+        await context.Database.ExecuteSqlRawAsync(@"
+            IF EXISTS (SELECT * FROM sys.tables WHERE name = 'SanPhams')
+            BEGIN
+                IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SanPhams') AND name = 'GiaBan')
+                    EXEC('ALTER TABLE SanPhams ADD GiaBan DECIMAL(18,0) NULL;');
+                IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SanPhams') AND name = 'LinkShopee')
+                    EXEC('ALTER TABLE SanPhams ADD LinkShopee VARCHAR(500) NULL;');
+                IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SanPhams') AND name = 'LinkTikTok')
+                    EXEC('ALTER TABLE SanPhams ADD LinkTikTok VARCHAR(500) NULL;');
+            END
+
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'DonHangs')
+            BEGIN
+                CREATE TABLE DonHangs (
+                    Id                  INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DonHangs PRIMARY KEY,
+                    MaDonHang           VARCHAR(20)    NOT NULL,
+                    HoTen               NVARCHAR(150)  NOT NULL,
+                    SoDienThoai         VARCHAR(20)    NOT NULL,
+                    Email               VARCHAR(150)   NULL,
+                    DiaChi              NVARCHAR(500)  NOT NULL,
+                    GhiChu              NVARCHAR(1000) NULL,
+                    KenhBan             VARCHAR(20)    NOT NULL,
+                    TrangThai           VARCHAR(30)    NOT NULL,
+                    PhuongThucThanhToan VARCHAR(20)    NOT NULL,
+                    TamTinh             DECIMAL(18,0)  NOT NULL,
+                    PhiShip             DECIMAL(18,0)  NULL,
+                    TongTien            DECIMAL(18,0)  NULL,
+                    GhiChuNoiBo         NVARCHAR(1000) NULL,
+                    DiaChiIp            VARCHAR(45)    NULL,
+                    NgayTao             DATETIME2      NOT NULL,
+                    NgayCapNhat         DATETIME2      NULL
+                );
+                CREATE UNIQUE INDEX IX_DonHangs_MaDonHang ON DonHangs (MaDonHang);
+                CREATE INDEX IX_DonHangs_TrangThai_NgayTao ON DonHangs (TrangThai, NgayTao);
+                CREATE INDEX IX_DonHangs_SoDienThoai ON DonHangs (SoDienThoai);
+            END
+
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ChiTietDonHangs')
+            BEGIN
+                CREATE TABLE ChiTietDonHangs (
+                    Id         INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ChiTietDonHangs PRIMARY KEY,
+                    DonHangId  INT           NOT NULL CONSTRAINT FK_ChiTietDonHangs_DonHangs_DonHangId
+                               REFERENCES DonHangs (Id) ON DELETE CASCADE,
+                    SanPhamId  INT           NULL CONSTRAINT FK_ChiTietDonHangs_SanPhams_SanPhamId
+                               REFERENCES SanPhams (Id) ON DELETE SET NULL,
+                    TenSanPham NVARCHAR(250) NOT NULL,
+                    HinhAnh    VARCHAR(500)  NULL,
+                    QuyCach    NVARCHAR(150) NULL,
+                    DonGia     DECIMAL(18,0) NOT NULL,
+                    SoLuong    INT           NOT NULL,
+                    ThanhTien  DECIMAL(18,0) NOT NULL
+                );
+                CREATE INDEX IX_ChiTietDonHangs_DonHangId ON ChiTietDonHangs (DonHangId);
+            END
+
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LichSuDonHangs')
+            BEGIN
+                CREATE TABLE LichSuDonHangs (
+                    Id            INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LichSuDonHangs PRIMARY KEY,
+                    DonHangId     INT           NOT NULL CONSTRAINT FK_LichSuDonHangs_DonHangs_DonHangId
+                                  REFERENCES DonHangs (Id) ON DELETE CASCADE,
+                    TrangThaiCu   VARCHAR(30)   NULL,
+                    TrangThaiMoi  VARCHAR(30)   NOT NULL,
+                    GhiChu        NVARCHAR(500) NULL,
+                    NguoiThucHien NVARCHAR(150) NOT NULL,
+                    ThoiDiem      DATETIME2     NOT NULL
+                );
+                CREATE INDEX IX_LichSuDonHangs_DonHangId ON LichSuDonHangs (DonHangId);
+            END
+
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'MucPhiShips')
+            BEGIN
+                CREATE TABLE MucPhiShips (
+                    Id                INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MucPhiShips PRIMARY KEY,
+                    DonToiThieu       DECIMAL(18,0) NOT NULL,
+                    PhiShip           DECIMAL(18,0) NOT NULL,
+                    TrangThaiHoatDong BIT           NOT NULL
+                );
+            END
+
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CauHinhs')
+            BEGIN
+                CREATE TABLE CauHinhs (
+                    Khoa   VARCHAR(100)   NOT NULL CONSTRAINT PK_CauHinhs PRIMARY KEY,
+                    GiaTri NVARCHAR(1000) NULL
+                );
+            END
+        ");
+
+        // Mức phí ship mặc định, chỉ chèn 1 lần duy nhất (có cờ đánh dấu): quản trị viên xóa hết các mức thì không chèn lại.
+        // Dưới 300k ship 30k, từ 300k ship 15k, từ 500k miễn phí. Sửa tại /quan-tri/cau-hinh-ship.
+        const string coKhoiTao = "PhiShip.DaKhoiTao";
+        if (!await context.CauHinhs.AnyAsync(c => c.Khoa == coKhoiTao))
+        {
+            if (!await context.MucPhiShips.AnyAsync())
+            {
+                context.MucPhiShips.AddRange(
+                    new MucPhiShip { DonToiThieu = 0, PhiShip = 30000 },
+                    new MucPhiShip { DonToiThieu = 300000, PhiShip = 15000 },
+                    new MucPhiShip { DonToiThieu = 500000, PhiShip = 0 });
+            }
+            context.CauHinhs.Add(new CauHinh { Khoa = coKhoiTao, GiaTri = "1" });
+            await context.SaveChangesAsync();
+        }
     }
 
     /// <summary>

@@ -1,0 +1,118 @@
+@model DonHangDanhSachViewModel
+@using ThaiBeer.Core.Common
+@using ThaiBeer.Core.Domain.Common
+@{
+    ViewData["Title"] = "Đơn hàng";
+}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-stone-100">Đơn hàng</h1>
+        <p class="text-xs text-stone-400 mt-1">Đơn khách đặt trên website. Đơn "Chờ báo giá" có sản phẩm chưa có giá: mở đơn để nhập giá rồi gọi xác nhận.</p>
+    </div>
+    <form method="get" action="/quan-tri/don-hang" class="flex flex-wrap items-center gap-2">
+        @if (!string.IsNullOrEmpty(Model.TrangThai))
+        {
+            <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+        }
+        <label class="relative">
+            <span class="sr-only">Tìm đơn</span>
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500 text-xs"></i>
+            <input type="search" name="tuKhoa" value="@Model.TuKhoa" placeholder="Mã đơn, tên, SĐT…" class="w-60 bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl pl-9 pr-3 py-2.5 text-sm text-stone-100 focus:outline-none" />
+        </label>
+        <label class="flex items-center gap-1.5 text-xs text-stone-400">Từ
+            <input type="date" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
+        </label>
+        <label class="flex items-center gap-1.5 text-xs text-stone-400">đến
+            <input type="date" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-stone-100 [color-scheme:dark]" />
+        </label>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold transition">Lọc</button>
+        @if (Model.TuKhoa != null || Model.TuNgay.HasValue || Model.DenNgay.HasValue)
+        {
+            <a href="/quan-tri/don-hang@(string.IsNullOrEmpty(Model.TrangThai) ? "" : "?trangThai=" + Model.TrangThai)" class="px-3 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-sm transition">Bỏ lọc</a>
+        }
+    </form>
+</div>
+
+<!-- Tab trạng thái -->
+<div class="flex flex-wrap gap-1.5 bg-stone-900 border border-stone-800 rounded-2xl p-1.5 mb-5 w-fit max-w-full overflow-x-auto">
+    <a href="/quan-tri/don-hang@(Model.QueryLoc())" class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition @(Model.TrangThai == null ? "bg-amber-500 text-stone-950" : "text-stone-300 hover:bg-stone-800")">
+        Tất cả <span class="opacity-70">@Model.TongTatCa</span>
+    </a>
+    @foreach (var tt in TrangThaiDonHang.TatCa)
+    {
+        var soLuong = Model.DemTheoTrangThai.TryGetValue(tt, out var n) ? n : 0;
+        var dangChon = Model.TrangThai == tt;
+        var canChuY = soLuong > 0 && TrangThaiDonHang.CanXuLy.Contains(tt);
+        <a href="/quan-tri/don-hang@(Model.QueryLoc(tt))" class="px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 @(dangChon ? "bg-amber-500 text-stone-950" : "text-stone-300 hover:bg-stone-800")">
+            @TrangThaiDonHang.Ten(tt)
+            <span class="@(canChuY && !dangChon ? "bg-rose-500 text-white px-1.5 rounded-full text-[11px]" : "opacity-70")">@soLuong</span>
+        </a>
+    }
+</div>
+
+<div class="bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden shadow-sm">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-stone-300">
+            <thead class="bg-stone-950/80 text-stone-400 uppercase text-[11px] font-bold tracking-wider border-b border-stone-800">
+                <tr>
+                    <th class="py-3.5 px-4">Đơn hàng</th>
+                    <th class="py-3.5 px-4">Khách hàng</th>
+                    <th class="py-3.5 px-4">Sản phẩm</th>
+                    <th class="py-3.5 px-4 text-right">Tổng tiền</th>
+                    <th class="py-3.5 px-4">Kênh</th>
+                    <th class="py-3.5 px-4">Trạng thái</th>
+                    <th class="py-3.5 px-4"></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-800/80">
+                @if (!Model.DonHangs.Any())
+                {
+                    <tr><td colspan="7" class="py-12 text-center text-stone-500">Không có đơn hàng nào phù hợp.</td></tr>
+                }
+                @foreach (var d in Model.DonHangs)
+                {
+                    var soSp = d.ChiTiets.Sum(c => c.SoLuong);
+                    var dauTien = d.ChiTiets.OrderBy(c => c.Id).FirstOrDefault();
+                    <tr class="hover:bg-stone-800/50 transition @(d.TrangThai == TrangThaiDonHang.ChoBaoGia ? "bg-amber-500/[0.04]" : "")">
+                        <td class="py-3 px-4">
+                            <a href="/quan-tri/don-hang/@d.Id" class="font-mono font-bold text-amber-400 hover:underline">@d.MaDonHang</a>
+                            <span class="block text-[11px] text-stone-500 mt-0.5">@d.NgayTao.AddHours(7).ToString("dd/MM/yyyy HH:mm")</span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="font-semibold text-stone-100">@d.HoTen</span>
+                            <a href="tel:@d.SoDienThoai" class="block text-xs text-stone-400 hover:text-amber-400 font-mono">@d.SoDienThoai</a>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-stone-400 max-w-[240px]">
+                            <span class="text-stone-200 line-clamp-1">@dauTien?.TenSanPham</span>
+                            @if (d.ChiTiets.Count > 1)
+                            {
+                                <span>+ @(d.ChiTiets.Count - 1) sản phẩm khác · </span>
+                            }
+                            <span>@soSp đơn vị</span>
+                        </td>
+                        <td class="py-3 px-4 text-right font-bold @(d.TongTien.HasValue ? "text-stone-100" : "text-amber-300")">
+                            @(d.TongTien.HasValue ? DinhDangTien.Vnd(d.TongTien.Value) : "Chờ báo giá")
+                        </td>
+                        <td class="py-3 px-4"><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border @MauDonHang.KenhBan(d.KenhBan)">@KenhBanHang.Ten(d.KenhBan)</span></td>
+                        <td class="py-3 px-4"><span class="text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap @MauDonHang.TrangThai(d.TrangThai)">@TrangThaiDonHang.Ten(d.TrangThai)</span></td>
+                        <td class="py-3 px-4 text-right">
+                            <a href="/quan-tri/don-hang/@d.Id" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold transition">Xử lý <i class="fa-solid fa-chevron-right text-[9px]"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.TongSoTrang > 1)
+{
+    <div class="flex flex-wrap items-center justify-center gap-1.5 mt-6">
+        @for (var i = 1; i <= Model.TongSoTrang; i++)
+        {
+            <a href="/quan-tri/don-hang@(Model.QueryLoc(Model.TrangThai, i))" class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-semibold transition @(i == Model.Trang ? "bg-amber-500 text-stone-950" : "bg-stone-900 border border-stone-800 text-stone-300 hover:bg-stone-800")">@i</a>
+        }
+    </div>
+}
+<p class="text-center text-xs text-stone-500 mt-3">@Model.TongKetQua đơn</p>

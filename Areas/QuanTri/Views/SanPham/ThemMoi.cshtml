@@ -78,6 +78,27 @@
                 </div>
             </div>
 
+            <!-- Bán hàng: giá (trống = "Liên hệ", khách vẫn thêm vào giỏ và shop báo giá sau) + link sàn TMĐT -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+                <div>
+                    <label asp-for="GiaBan" class="block text-xs font-semibold text-emerald-300 mb-1.5">Giá bán (đ) / 1 quy cách</label>
+                    <input asp-for="GiaBan" inputmode="numeric" placeholder="Để trống = Liên hệ" class="w-full bg-stone-950 border border-stone-700 hover:border-stone-600 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-100 transition" />
+                    <span asp-validation-for="GiaBan" class="text-xs text-rose-400 mt-1 block"></span>
+                    <span class="block text-[11px] text-stone-500 mt-1">Chưa có giá: khách vẫn đặt được, đơn vào mục "Chờ báo giá".</span>
+                </div>
+                <div>
+                    <label asp-for="LinkShopee" class="block text-xs font-semibold text-orange-300 mb-1.5">Link Shopee (không bắt buộc)</label>
+                    <input asp-for="LinkShopee" placeholder="https://shopee.vn/..." class="w-full bg-stone-950 border border-stone-700 hover:border-stone-600 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 py-2.5 text-sm text-stone-100 transition" />
+                    <span asp-validation-for="LinkShopee" class="text-xs text-rose-400 mt-1 block"></span>
+                </div>
+                <div>
+                    <label asp-for="LinkTikTok" class="block text-xs font-semibold text-stone-200 mb-1.5">Link TikTok Shop (không bắt buộc)</label>
+                    <input asp-for="LinkTikTok" placeholder="https://www.tiktok.com/..." class="w-full bg-stone-950 border border-stone-700 hover:border-stone-600 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 py-2.5 text-sm text-stone-100 transition" />
+                    <span asp-validation-for="LinkTikTok" class="text-xs text-rose-400 mt-1 block"></span>
+                </div>
+                <p class="md:col-span-3 text-[11px] text-stone-500 -mt-1">Để trống link thì nút sàn dùng link gian hàng chung ở trang Cấu hình phí ship.</p>
+            </div>
+
             <div>
                 <label asp-for="MoTaNgan" class="block text-xs font-semibold text-stone-300 mb-1.5">Mô tả ngắn</label>
                 <textarea asp-for="MoTaNgan" rows="3" class="w-full bg-stone-950 border border-stone-700 hover:border-stone-600 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 py-2.5 text-sm text-stone-100 transition" placeholder="Tóm tắt ngắn gọn đặc tính nổi bật của sản phẩm bia..."></textarea>

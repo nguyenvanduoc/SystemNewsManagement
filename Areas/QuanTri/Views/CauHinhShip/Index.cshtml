@@ -1,0 +1,155 @@
+@model CauHinhShipViewModel
+@{
+    ViewData["Title"] = "Cấu hình phí ship";
+    // Luôn có sẵn ít nhất 1 dòng trống để thêm mức mới (JS thêm được nhiều dòng hơn)
+    var muc = Model.Muc.Count > 0 ? Model.Muc : new List<MucPhiShipNhap> { new() { TrangThaiHoatDong = true } };
+    const string oNhap = "w-full bg-stone-950 border border-stone-700 hover:border-stone-600 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-100 focus:outline-none";
+}
+
+<form method="post" action="/quan-tri/cau-hinh-ship" id="formCauHinhShip">
+    @Html.AntiForgeryToken()
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-stone-100">Cấu hình phí ship</h1>
+            <p class="text-xs text-stone-400 mt-1">Hệ thống chọn mức đang bật có ngưỡng cao nhất mà tạm tính của đơn đạt tới. Phí ship 0 = miễn phí.</p>
+        </div>
+        <button type="submit" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold shadow transition"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu cấu hình</button>
+    </div>
+
+    <div asp-validation-summary="All" class="mb-5 p-4 rounded-xl bg-rose-950/70 border border-rose-700/50 text-rose-300 text-sm empty:hidden [&_ul]:list-disc [&_ul]:pl-5 [&.validation-summary-valid]:hidden"></div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start">
+        <section class="xl:col-span-3 bg-stone-900 border border-stone-800 rounded-2xl p-5">
+            <h2 class="text-sm font-bold text-stone-100 mb-4">Các mức phí ship</h2>
+            <div class="grid grid-cols-[1fr_1fr_70px_44px] gap-3 text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-1">
+                <span>Đơn từ (đ)</span><span>Phí ship (đ)</span><span class="text-center">Bật</span><span></span>
+            </div>
+            <div id="dsMuc" class="space-y-2.5">
+                @for (var i = 0; i < muc.Count; i++)
+                {
+                    <div class="grid grid-cols-[1fr_1fr_70px_44px] gap-3 items-center" data-dong-muc>
+                        <input type="text" inputmode="numeric" name="Muc[@i].DonToiThieu" value="@muc[i].DonToiThieu" placeholder="vd 500.000" class="@oNhap" aria-label="Đơn từ" data-tien />
+                        <input type="text" inputmode="numeric" name="Muc[@i].PhiShip" value="@muc[i].PhiShip" placeholder="0 = miễn phí" class="@oNhap" aria-label="Phí ship" data-tien />
+                        <label class="flex justify-center">
+                            <input type="checkbox" name="Muc[@i].TrangThaiHoatDong" value="true" @(muc[i].TrangThaiHoatDong ? "checked" : "") class="w-5 h-5 accent-amber-500" aria-label="Bật mức này" />
+                        </label>
+                        <button type="button" data-xoa-muc class="w-11 h-11 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition" aria-label="Xóa mức này"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                }
+            </div>
+            <button type="button" id="nutThemMuc" class="mt-3 w-full py-3 rounded-xl border-2 border-dashed border-stone-700 hover:border-amber-500/60 text-stone-300 hover:text-amber-400 text-sm font-semibold transition">+ Thêm mức</button>
+            <p class="text-xs text-stone-400 mt-4 leading-relaxed bg-amber-500/5 border border-amber-500/20 rounded-xl px-4 py-3">
+                Ví dụ đổi sang <b class="text-stone-200">"trên 700k miễn phí ship"</b>: sửa ngưỡng 500.000 thành 700.000.
+                Đơn có sản phẩm chưa có giá sẽ hiện phí ship "Shop báo sau".
+            </p>
+        </section>
+
+        <div class="xl:col-span-2 space-y-6">
+            <section class="bg-stone-900 border border-amber-500/30 rounded-2xl p-5">
+                <h2 class="text-sm font-bold text-stone-100 mb-3">Tính thử</h2>
+                <label class="block text-xs text-stone-400">Tạm tính đơn
+                    <span class="block text-2xl font-extrabold text-stone-100 mt-1" id="thuTamTinh">420.000đ</span>
+                </label>
+                <input type="range" id="thuThanhKeo" min="0" max="2000000" step="10000" value="420000" class="w-full mt-2 accent-amber-500" aria-label="Tạm tính thử" />
+                <div class="flex justify-between items-center border-t border-stone-800 mt-3 pt-3">
+                    <span class="text-sm text-stone-400">Phí ship áp dụng</span>
+                    <span class="text-xl font-extrabold text-amber-400" id="thuPhiShip">—</span>
+                </div>
+                <p class="text-xs text-stone-400 mt-2" id="thuGoiY"></p>
+                <p class="text-[11px] text-stone-500 mt-2">Tính theo bảng bên trái (chưa cần bấm Lưu).</p>
+            </section>
+
+            <section class="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-4">
+                <div>
+                    <h2 class="text-sm font-bold text-stone-100">Gian hàng trên sàn</h2>
+                    <p class="text-xs text-stone-400 mt-1">Link chung của shop, hiện ở trang sản phẩm và giỏ hàng. Từng sản phẩm có thể có link riêng trong trang Sửa sản phẩm. Để trống thì ẩn nút.</p>
+                </div>
+                <label class="block">
+                    <span class="block text-xs font-semibold text-orange-300 mb-1.5"><i class="fa-solid fa-bag-shopping mr-1"></i> Shopee</span>
+                    <input asp-for="LinkShopee" placeholder="https://shopee.vn/ten-shop" class="@oNhap !font-normal" />
+                    <span asp-validation-for="LinkShopee" class="block text-xs text-rose-400 mt-1"></span>
+                </label>
+                <label class="block">
+                    <span class="block text-xs font-semibold text-stone-200 mb-1.5"><i class="fa-brands fa-tiktok mr-1"></i> TikTok Shop</span>
+                    <input asp-for="LinkTikTok" placeholder="https://www.tiktok.com/@@ten-shop" class="@oNhap !font-normal" />
+                    <span asp-validation-for="LinkTikTok" class="block text-xs text-rose-400 mt-1"></span>
+                </label>
+            </section>
+        </div>
+    </div>
+</form>
+
+<template id="mauDongMuc">
+    <div class="grid grid-cols-[1fr_1fr_70px_44px] gap-3 items-center" data-dong-muc>
+        <input type="text" inputmode="numeric" data-ten="DonToiThieu" placeholder="vd 500.000" class="@oNhap" aria-label="Đơn từ" data-tien />
+        <input type="text" inputmode="numeric" data-ten="PhiShip" placeholder="0 = miễn phí" class="@oNhap" aria-label="Phí ship" data-tien />
+        <label class="flex justify-center"><input type="checkbox" data-ten="TrangThaiHoatDong" value="true" checked class="w-5 h-5 accent-amber-500" aria-label="Bật mức này" /></label>
+        <button type="button" data-xoa-muc class="w-11 h-11 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition" aria-label="Xóa mức này"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        (function () {
+            var ds = document.getElementById("dsMuc");
+            function so(v) { var n = parseInt(String(v || "").replace(/\D/g, ""), 10); return isNaN(n) ? null : n; }
+            function tien(n) { return n.toLocaleString("vi-VN") + "đ"; }
+
+            // Đánh lại chỉ số name="Muc[i].X" sau khi thêm / xóa dòng để ASP.NET đọc đúng danh sách
+            function danhSo() {
+                ds.querySelectorAll("[data-dong-muc]").forEach(function (dong, i) {
+                    dong.querySelectorAll("input").forEach(function (o) {
+                        var ten = o.getAttribute("data-ten") || o.name.replace(/^Muc\[\d+\]\./, "");
+                        o.setAttribute("data-ten", ten);
+                        o.name = "Muc[" + i + "]." + ten;
+                    });
+                });
+                tinhThu();
+            }
+
+            function docMuc() {
+                return Array.from(ds.querySelectorAll("[data-dong-muc]")).map(function (d) {
+                    var o = d.querySelectorAll("input");
+                    return { nguong: so(o[0].value), phi: so(o[1].value), bat: o[2].checked };
+                }).filter(function (m) { return m.nguong !== null && m.phi !== null && m.bat; })
+                  .sort(function (a, b) { return a.nguong - b.nguong; });
+            }
+
+            function tinhThu() {
+                var tam = parseInt(document.getElementById("thuThanhKeo").value, 10);
+                document.getElementById("thuTamTinh").textContent = tien(tam);
+                var muc = docMuc();
+                var ap = muc.filter(function (m) { return tam >= m.nguong; }).pop();
+                document.getElementById("thuPhiShip").textContent = !ap ? "Chưa có mức" : ap.phi === 0 ? "Miễn phí" : tien(ap.phi);
+                var phiHienTai = ap ? ap.phi : Infinity;
+                var tiep = muc.find(function (m) { return m.nguong > tam && m.phi < phiHienTai; });
+                document.getElementById("thuGoiY").textContent = tiep
+                    ? 'Khách sẽ thấy: "Mua thêm ' + tien(tiep.nguong - tam) + (tiep.phi === 0 ? ' để được miễn phí ship"' : ' để phí ship chỉ còn ' + tien(tiep.phi) + '"')
+                    : "Đơn đã ở mức phí ship tốt nhất.";
+            }
+
+            document.getElementById("nutThemMuc").addEventListener("click", function () {
+                ds.appendChild(document.getElementById("mauDongMuc").content.cloneNode(true));
+                danhSo();
+                ds.lastElementChild.querySelector("input").focus();
+            });
+            ds.addEventListener("click", function (e) {
+                var nut = e.target.closest("[data-xoa-muc]");
+                if (!nut) return;
+                nut.closest("[data-dong-muc]").remove();
+                danhSo();
+            });
+            ds.addEventListener("input", function (e) {
+                var o = e.target;
+                if (o.hasAttribute("data-tien")) {
+                    var n = so(o.value);
+                    o.value = n === null ? "" : n.toLocaleString("vi-VN");
+                }
+                tinhThu();
+            });
+            ds.addEventListener("change", tinhThu);
+            document.getElementById("thuThanhKeo").addEventListener("input", tinhThu);
+            danhSo();
+        })();
+    </script>
+}

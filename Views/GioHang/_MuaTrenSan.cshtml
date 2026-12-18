@@ -1,0 +1,24 @@
+@inject ThaiBeer.Infrastructure.Services.CuaHangService CuaHang
+@{
+    // Link gian hàng chung trên sàn (cấu hình tại /quan-tri/cau-hinh-ship). Không có link nào thì không hiện khối này.
+    var link = await CuaHang.LayLinkGianHangAsync();
+    static bool HopLe(string? u) => Uri.TryCreate(u, UriKind.Absolute, out var x) && (x.Scheme == "https" || x.Scheme == "http");
+    var shopee = HopLe(link.Shopee) ? link.Shopee : null;
+    var tiktok = HopLe(link.TikTok) ? link.TikTok : null;
+}
+@if (shopee != null || tiktok != null)
+{
+    <div class="border border-dashed border-[#CFE0D5] rounded-2xl p-4">
+        <p class="text-xs font-bold text-[#5F6F66] mb-2.5">Thích mua trên sàn hơn?</p>
+        <div class="grid grid-cols-2 gap-2">
+            @if (shopee != null)
+            {
+                <a href="@shopee" target="_blank" rel="noopener nofollow" data-turbo="false" class="h-11 rounded-xl bg-[#FFF1EC] hover:bg-[#FFE6DC] border border-[#FFD3C4] text-[#C2381A] font-bold text-xs flex items-center justify-center gap-2 transition"><i class="fa-solid fa-bag-shopping"></i> Shopee</a>
+            }
+            @if (tiktok != null)
+            {
+                <a href="@tiktok" target="_blank" rel="noopener nofollow" data-turbo="false" class="h-11 rounded-xl bg-[#F1F2F4] hover:bg-[#E6E8EC] border border-[#D9DCE1] text-[#111111] font-bold text-xs flex items-center justify-center gap-2 transition"><i class="fa-brands fa-tiktok"></i> TikTok Shop</a>
+            }
+        </div>
+    </div>
+}

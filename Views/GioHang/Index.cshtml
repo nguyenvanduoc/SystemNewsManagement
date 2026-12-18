@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    ViewData["Description"] = "Giỏ hàng ThaiBeer: kiểm tra sản phẩm, phí giao hàng và đặt hàng thanh toán khi nhận.";
+}
+
+<div class="bg-[#F2F8F4] min-h-[60vh]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <nav class="text-xs text-[#5F6F66] mb-4"><a href="/" class="hover:text-[#007A29]">Trang chủ</a> / <span class="text-[#1F2A24] font-semibold">Giỏ hàng</span></nav>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0B3D1E] mb-6">Giỏ hàng của bạn</h1>
+
+        <div id="gioHangApp">
+            <!-- Đang tải -->
+            <div data-gh-trang-thai="dang-tai" class="bg-white border border-[#E1ECE5] rounded-2xl p-10 text-center text-sm text-[#5F6F66]">
+                <i class="fa-solid fa-spinner fa-spin text-[#007A29] text-xl mb-2"></i>
+                <p>Đang tải giỏ hàng…</p>
+            </div>
+
+            <!-- Giỏ trống -->
+            <div data-gh-trang-thai="trong" class="hidden bg-white border border-[#E1ECE5] rounded-2xl p-10 text-center">
+                <div class="w-16 h-16 mx-auto rounded-full bg-[#E6F3EA] text-[#007A29] flex items-center justify-center mb-4"><i class="fa-solid fa-cart-shopping text-2xl"></i></div>
+                <p class="text-base font-bold text-[#0B3D1E]">Giỏ hàng đang trống</p>
+                <p class="text-sm text-[#5F6F66] mt-1">Chọn vài thùng bia mát lạnh cho cuộc vui nhé.</p>
+                <a href="/san-pham" class="inline-flex items-center gap-2 mt-5 px-6 h-11 rounded-full bg-[#007A29] hover:bg-[#006020] text-white text-sm font-bold transition">Xem sản phẩm <i class="fa-solid fa-arrow-right text-xs"></i></a>
+            </div>
+
+            <!-- Lỗi mạng -->
+            <div data-gh-trang-thai="loi" class="hidden bg-white border border-[#F5D0C5] rounded-2xl p-10 text-center">
+                <p class="text-base font-bold text-[#B4231A]">Không tải được giỏ hàng</p>
+                <p class="text-sm text-[#5F6F66] mt-1">Vui lòng kiểm tra kết nối mạng rồi tải lại trang, hoặc gọi hotline <a href="tel:0965156658" class="font-bold text-[#007A29]">0965 156 658</a>.</p>
+            </div>
+
+            <!-- Có hàng -->
+            <div data-gh-trang-thai="co-hang" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <div class="lg:col-span-2 space-y-3">
+                    <div data-gh-ship class="bg-white border border-[#E1ECE5] rounded-2xl px-4 py-3.5"></div>
+                    <div data-gh-danh-sach class="space-y-3"></div>
+                    <a href="/san-pham" class="inline-flex items-center gap-2 text-sm font-semibold text-[#007A29] hover:underline pt-1"><i class="fa-solid fa-arrow-left text-xs"></i> Tiếp tục mua sắm</a>
+                </div>
+
+                <aside class="lg:sticky lg:top-32 space-y-3">
+                    <div class="bg-white border border-[#E1ECE5] rounded-2xl p-5 shadow-sm">
+                        <h2 class="text-base font-bold text-[#0B3D1E] mb-4">Tóm tắt đơn hàng</h2>
+                        <div data-gh-tom-tat></div>
+                        <p class="text-[11px] text-[#5F6F66] mt-3 text-center">Thanh toán khi nhận hàng (COD) · Chỉ bán cho người từ 18 tuổi</p>
+                    </div>
+                    <partial name="_MuaTrenSan" />
+                </aside>
+            </div>
+        </div>
+    </div>
+</div>

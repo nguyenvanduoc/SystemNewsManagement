@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Giỏ hàng: ẩn mũi tên tăng/giảm mặc định của ô số lượng (đã có nút − / + riêng) */
+.o-so-luong { -moz-appearance: textfield; appearance: textfield; }
+.o-so-luong::-webkit-outer-spin-button,
+.o-so-luong::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

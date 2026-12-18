@@ -18,6 +18,11 @@ public class ThaiBeerDbContext : DbContext
     public DbSet<NguoiDung> NguoiDungs => Set<NguoiDung>();
     public DbSet<PhienTruyCap> PhienTruyCaps => Set<PhienTruyCap>();
     public DbSet<LuotXemTrang> LuotXemTrangs => Set<LuotXemTrang>();
+    public DbSet<DonHang> DonHangs => Set<DonHang>();
+    public DbSet<ChiTietDonHang> ChiTietDonHangs => Set<ChiTietDonHang>();
+    public DbSet<LichSuDonHang> LichSuDonHangs => Set<LichSuDonHang>();
+    public DbSet<MucPhiShip> MucPhiShips => Set<MucPhiShip>();
+    public DbSet<CauHinh> CauHinhs => Set<CauHinh>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -58,6 +63,9 @@ public class ThaiBeerDbContext : DbContext
             entity.Property(e => e.DanhSachHinhAnhPhu).IsUnicode(false);
             entity.Property(e => e.VideoGioiThieuUrl).IsUnicode(false);
             entity.Property(e => e.NongDoCon).HasPrecision(4, 2);
+            entity.Property(e => e.GiaBan).HasPrecision(18, 0);
+            entity.Property(e => e.LinkShopee).IsUnicode(false);
+            entity.Property(e => e.LinkTikTok).IsUnicode(false);
 
             entity.HasOne(e => e.DanhMuc)
                   .WithMany(d => d.SanPhams)
@@ -147,6 +155,59 @@ public class ThaiBeerDbContext : DbContext
                   .WithMany(p => p.LuotXemTrangs)
                   .HasForeignKey(e => e.PhienTruyCapId)
                   .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Cấu hình giỏ hàng / đơn hàng
+        modelBuilder.Entity<DonHang>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.MaDonHang).IsUnique().HasDatabaseName("IX_DonHangs_MaDonHang");
+            entity.HasIndex(e => new { e.TrangThai, e.NgayTao }).HasDatabaseName("IX_DonHangs_TrangThai_NgayTao");
+            entity.HasIndex(e => e.SoDienThoai).HasDatabaseName("IX_DonHangs_SoDienThoai");
+            entity.Property(e => e.TamTinh).HasPrecision(18, 0);
+            entity.Property(e => e.PhiShip).HasPrecision(18, 0);
+            entity.Property(e => e.TongTien).HasPrecision(18, 0);
+        });
+
+        modelBuilder.Entity<ChiTietDonHang>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.DonHangId).HasDatabaseName("IX_ChiTietDonHangs_DonHangId");
+            entity.Property(e => e.DonGia).HasPrecision(18, 0);
+            entity.Property(e => e.ThanhTien).HasPrecision(18, 0);
+
+            entity.HasOne(e => e.DonHang)
+                  .WithMany(d => d.ChiTiets)
+                  .HasForeignKey(e => e.DonHangId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            // Xóa sản phẩm thì dòng đơn vẫn giữ (đã chụp lại tên/giá), chỉ bỏ liên kết
+            entity.HasOne(e => e.SanPham)
+                  .WithMany()
+                  .HasForeignKey(e => e.SanPhamId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<LichSuDonHang>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.DonHangId).HasDatabaseName("IX_LichSuDonHangs_DonHangId");
+            entity.HasOne(e => e.DonHang)
+                  .WithMany(d => d.LichSus)
+                  .HasForeignKey(e => e.DonHangId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MucPhiShip>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.DonToiThieu).HasPrecision(18, 0);
+            entity.Property(e => e.PhiShip).HasPrecision(18, 0);
+        });
+
+        modelBuilder.Entity<CauHinh>(entity =>
+        {
+            entity.HasKey(e => e.Khoa);
         });
     }
 }

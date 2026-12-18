@@ -21,7 +21,7 @@ public class DapperSanPhamReadRepository : ISanPhamReadRepository
             SELECT TOP (@SoLuong)
                 p.Id, p.TenSanPham, p.DuongDanSlug, p.MoTaNgan, p.HinhAnhWebP,
                 p.NongDoCon, p.DungTichMl, p.XuatXu, p.QuyCachDongGoi,
-                p.HienThiTrangChu, p.TrangThaiHoatDong, p.ThuTuHienThi, p.DanhMucId,
+                p.HienThiTrangChu, p.TrangThaiHoatDong, p.ThuTuHienThi, p.DanhMucId, p.GiaBan,
                 d.Id, d.TenDanhMuc, d.DuongDanSlug
             FROM SanPhams p WITH (NOLOCK)
             INNER JOIN DanhMucs d WITH (NOLOCK) ON p.DanhMucId = d.Id
@@ -58,7 +58,7 @@ public class DapperSanPhamReadRepository : ISanPhamReadRepository
             SELECT 
                 p.Id, p.TenSanPham, p.DuongDanSlug, p.MoTaNgan, p.HinhAnhWebP,
                 p.NongDoCon, p.DungTichMl, p.XuatXu, p.QuyCachDongGoi,
-                p.HienThiTrangChu, p.TrangThaiHoatDong, p.ThuTuHienThi, p.DanhMucId,
+                p.HienThiTrangChu, p.TrangThaiHoatDong, p.ThuTuHienThi, p.DanhMucId, p.GiaBan,
                 d.Id, d.TenDanhMuc, d.DuongDanSlug
             FROM SanPhams p WITH (NOLOCK)
             INNER JOIN DanhMucs d WITH (NOLOCK) ON p.DanhMucId = d.Id
@@ -107,6 +107,7 @@ public class DapperSanPhamReadRepository : ISanPhamReadRepository
                 p.Id, p.TenSanPham, p.DuongDanSlug, p.MoTaNgan, p.NoiDungChiTiet, p.HinhAnhWebP,
                 p.DanhSachHinhAnhPhu, p.VideoGioiThieuUrl, p.NongDoCon, p.DungTichMl, p.XuatXu, 
                 p.QuyCachDongGoi, p.HienThiTrangChu, p.TrangThaiHoatDong, p.ThuTuHienThi, p.LuotXem, p.DanhMucId,
+                p.GiaBan, p.LinkShopee, p.LinkTikTok,
                 d.Id, d.TenDanhMuc, d.DuongDanSlug
             FROM SanPhams p WITH (NOLOCK)
             INNER JOIN DanhMucs d WITH (NOLOCK) ON p.DanhMucId = d.Id
@@ -143,7 +144,7 @@ public class DapperSanPhamReadRepository : ISanPhamReadRepository
             SELECT TOP (@SoLuong)
                 p.Id, p.TenSanPham, p.DuongDanSlug, p.MoTaNgan, p.HinhAnhWebP,
                 p.NongDoCon, p.DungTichMl, p.XuatXu, p.QuyCachDongGoi,
-                p.HienThiTrangChu, p.TrangThaiHoatDong, p.ThuTuHienThi, p.DanhMucId,
+                p.HienThiTrangChu, p.TrangThaiHoatDong, p.ThuTuHienThi, p.DanhMucId, p.GiaBan,
                 d.Id, d.TenDanhMuc, d.DuongDanSlug
             FROM SanPhams p WITH (NOLOCK)
             INNER JOIN DanhMucs d WITH (NOLOCK) ON p.DanhMucId = d.Id

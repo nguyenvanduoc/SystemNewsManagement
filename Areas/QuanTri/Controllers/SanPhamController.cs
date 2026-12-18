@@ -123,6 +123,9 @@ public class SanPhamController : Controller
             TrangThaiHoatDong = vm.TrangThaiHoatDong,
             ThuTuHienThi = vm.ThuTuHienThi,
             DanhMucId = vm.DanhMucId,
+            GiaBan = GiaHopLe(vm.GiaBan),
+            LinkShopee = KhongRong(vm.LinkShopee),
+            LinkTikTok = KhongRong(vm.LinkTikTok),
             NgayTao = DateTime.UtcNow
         };
 
@@ -194,6 +197,9 @@ public class SanPhamController : Controller
             TrangThaiHoatDong = sp.TrangThaiHoatDong,
             ThuTuHienThi = sp.ThuTuHienThi,
             DanhMucId = sp.DanhMucId,
+            GiaBan = sp.GiaBan is > 0 ? DinhDangTien.So(sp.GiaBan.Value) : null,
+            LinkShopee = sp.LinkShopee,
+            LinkTikTok = sp.LinkTikTok,
             DanhSachDanhMuc = await LayDanhSachChonDanhMucAsync()
         };
 
@@ -295,6 +301,9 @@ public class SanPhamController : Controller
         sp.TrangThaiHoatDong = vm.TrangThaiHoatDong;
         sp.ThuTuHienThi = vm.ThuTuHienThi;
         sp.DanhMucId = vm.DanhMucId;
+        sp.GiaBan = GiaHopLe(vm.GiaBan);
+        sp.LinkShopee = KhongRong(vm.LinkShopee);
+        sp.LinkTikTok = KhongRong(vm.LinkTikTok);
         sp.NgayCapNhat = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
@@ -333,4 +342,13 @@ public class SanPhamController : Controller
             })
             .ToListAsync();
     }
+
+    /// <summary>"360.000" → 360000; trống hoặc 0 → NULL (hiển thị "Liên hệ").</summary>
+    private static decimal? GiaHopLe(string? gia)
+    {
+        var so = DocTien.Doc(gia);
+        return so is > 0 ? so : null;
+    }
+
+    private static string? KhongRong(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

@@ -89,6 +89,8 @@
 
     <!-- Thống kê truy cập nội bộ (lượt xem, thời gian ở lại) - xem tại /quan-tri/thong-ke -->
     <script src="~/js/thong-ke.js" asp-append-version="true" defer></script>
+    <!-- Giỏ hàng (lưu trên trình duyệt, đếm số trên icon, thêm vào giỏ, vẽ trang giỏ hàng / đặt hàng) -->
+    <script src="~/js/gio-hang.js" asp-append-version="true" defer></script>
 
 
     <!-- Swiper Slider CSS & JS - 60fps Mobile Swipe Touch -->
@@ -399,8 +401,12 @@
                     </a>
                 </nav>
 
-                <!-- Call to Action Button -->
-                <div class="flex items-center">
+                <!-- Giỏ hàng + Call to Action Button -->
+                <div class="flex items-center gap-3">
+                    <a href="/gio-hang" title="Giỏ hàng" class="relative w-11 h-11 shrink-0 rounded-full bg-[#E6F3EA] hover:bg-[#D3EBDB] text-[#0B5D2A] flex items-center justify-center transition" aria-label="Giỏ hàng">
+                        <i class="fa-solid fa-cart-shopping text-base"></i>
+                        <span data-so-gio-hang class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#007A29] text-white text-[11px] font-bold leading-5 text-center shadow">0</span>
+                    </a>
                     <a href="/lien-he" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#900C13] hover:bg-[#73090F] text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all hover:scale-105">
                         <span>Đăng Ký Đại Lý</span>
                         <span class="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">→</span>
@@ -422,10 +428,16 @@
                     <img src="~/images/logo/logo-1782459965.webp.webp" asp-append-version="true" alt="ThaiBeer Logo" width="85" height="100" class="h-16 w-auto object-contain rounded-md shadow-sm" />
                 </a>
 
-                <!-- Nút Tìm Kiếm Tròn Bên Phải -->
-                <button id="mobileSearchToggleBtn" type="button" class="w-10 h-10 rounded-full bg-[#F5B400] hover:bg-[#E0A400] active:scale-95 text-white flex items-center justify-center shadow-md transition" aria-label="Mở tìm kiếm">
-                    <i class="fa-solid fa-magnifying-glass text-lg"></i>
-                </button>
+                <!-- Giỏ hàng + Nút Tìm Kiếm Tròn Bên Phải -->
+                <div class="flex items-center gap-2">
+                    <a href="/gio-hang" class="relative w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition" aria-label="Giỏ hàng">
+                        <i class="fa-solid fa-cart-shopping text-lg"></i>
+                        <span data-so-gio-hang class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#F5B400] text-[#3A2A00] text-[11px] font-bold leading-5 text-center shadow">0</span>
+                    </a>
+                    <button id="mobileSearchToggleBtn" type="button" class="w-10 h-10 rounded-full bg-[#F5B400] hover:bg-[#E0A400] active:scale-95 text-white flex items-center justify-center shadow-md transition" aria-label="Mở tìm kiếm">
+                        <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -450,6 +462,10 @@
             <a href="/tin-tuc" class="block text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors duration-200 py-2.5 border-b border-gray-100 @(IsActiveMenu("tin-tuc") ? "text-[#900C13]" : "text-gray-600 hover:text-[#900C13]")">Văn Hóa & Tin Tức</a>
             <a href="/#quy-trinh-san-xuat" class="block text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors duration-200 py-2.5 border-b border-gray-100 @(IsActiveMenu("quy-trinh") ? "text-[#900C13]" : "text-gray-600 hover:text-[#900C13]")">Quy Trình Sản Xuất</a>
             <a href="/tuyen-dung" class="block text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors duration-200 py-2.5 border-b border-gray-100 @(IsActiveMenu("tuyen-dung") ? "text-[#900C13]" : "text-gray-600 hover:text-[#900C13]")">Tuyển Dụng</a>
+            <a href="/gio-hang" class="flex items-center justify-between text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors duration-200 py-2.5 border-b border-gray-100 text-gray-600 hover:text-[#900C13]">
+                <span><i class="fa-solid fa-cart-shopping mr-2 text-[#007A29]"></i>Giỏ hàng</span>
+                <span data-so-gio-hang class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#007A29] text-white text-[11px] leading-[22px] text-center">0</span>
+            </a>
             <div class="pt-4">
                 <a href="/lien-he" class="block w-full text-center py-3 rounded-full bg-[#900C13] hover:bg-[#73090F] text-white font-bold text-sm shadow">
                     Đăng Ký Đại Lý Phân Phối

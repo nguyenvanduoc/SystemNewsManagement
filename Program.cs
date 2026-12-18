@@ -42,14 +42,48 @@ builder.Services.AddScoped<ITaiKhoanService, TaiKhoanService>();
 builder.Services.AddSingleton<IpViTriService>();
 builder.Services.AddScoped<ThongKeTruyCapService>();
 
+// Giỏ hàng & đơn hàng: cấu hình phí ship / link sàn (giữ trên RAM) + nghiệp vụ tính tiền, tạo đơn
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<CuaHangService>();
+builder.Services.AddScoped<DonHangService>();
+// Thông báo cho khách khi đặt đơn / đổi trạng thái: hiện chỉ ghi log, sau này thay bằng bản gửi Zalo ZNS
+builder.Services.AddScoped<IThongBaoDonHangService, ThongBaoDonHangGhiLogService>();
+
 // Giới hạn API thống kê: tối đa 120 request/phút cho mỗi IP (chống spam làm sai số liệu / đầy database)
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Trang thường (vd gửi đơn hàng) bị chặn: hiện thông báo dễ hiểu thay vì trang lỗi trắng
+    options.OnRejected = async (ctx, ct) =>
+    {
+        if (!ctx.HttpContext.Request.Path.StartsWithSegments("/api"))
+        {
+            ctx.HttpContext.Response.ContentType = "text/html; charset=utf-8";
+            await ctx.HttpContext.Response.WriteAsync(
+                "<!DOCTYPE html><html lang=\"vi\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+                "<body style=\"font-family:sans-serif;max-width:520px;margin:15vh auto;padding:0 20px;color:#1F2A24\">" +
+                "<h1 style=\"color:#007A29;font-size:22px\">Bạn thao tác hơi nhanh</h1>" +
+                "<p>Hệ thống tạm chặn vì nhận quá nhiều đơn từ thiết bị này trong thời gian ngắn. Vui lòng thử lại sau ít phút " +
+                "hoặc gọi hotline <a href=\"tel:0965156658\">0965 156 658</a> để đặt hàng.</p><p><a href=\"/gio-hang\">← Quay lại giỏ hàng</a></p></body></html>", ct);
+        }
+    };
     options.AddPolicy(ThaiBeer.Controllers.ThongKeApiController.ChinhSachGioiHan, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "khong-ro",
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    // API tính giỏ hàng: tối đa 60 request/phút cho mỗi IP
+    options.AddPolicy(ThaiBeer.Controllers.GioHangController.ChinhSachTinhTien, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "khong-ro",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    // Gửi đơn hàng: tối đa 10 lần gửi / 10 phút cho mỗi IP (chống spam đơn ảo; lần gửi bị báo lỗi nhập liệu cũng tính)
+    options.AddPolicy(ThaiBeer.Controllers.GioHangController.ChinhSachDatHang, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "khong-ro",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
 });
 
 // 2. Nén phản hồi HTTP (Brotli + Gzip) - Tối ưu FCP & TTFB < 100ms
@@ -75,8 +109,9 @@ builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
 // 3. Cơ chế Output Caching trên RAM (ASP.NET Core 8)
 builder.Services.AddOutputCache(options =>
 {
-    // Chính sách cơ sở mặc định
-    options.AddBasePolicy(b => b.Cache());
+    // Chính sách cơ sở mặc định. Gắn tag 'noi_dung_tag' để mọi trang được cache theo chính sách này (vd chi tiết sản phẩm)
+    // cũng bị xóa khi quản trị viên sửa nội dung / giá / phí ship (xem CacheInvalidatorService).
+    options.AddBasePolicy(b => b.Cache().Tag("noi_dung_tag"));
 
     // Chính sách cho Trang Chủ (15 phút, gắn tag 'trang_chu_tag')
     options.AddPolicy("TrangChuCache", policy => policy

@@ -1,0 +1,82 @@
+@model DonHang
+@using ThaiBeer.Core.Common
+@using ThaiBeer.Core.Domain.Common
+@{
+    Layout = null;
+    var don = Model;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Phiếu giao hàng @don.MaDonHang</title>
+    <style>
+        @@page { size: A5; margin: 10mm; }
+        * { box-sizing: border-box; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 13px; margin: 0; padding: 16px; }
+        .dau { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 8px; }
+        h1 { font-size: 18px; margin: 0 0 4px; }
+        .ma { font-size: 20px; font-weight: bold; font-family: monospace; }
+        .khoi { border: 1px solid #999; border-radius: 6px; padding: 8px 10px; margin-top: 10px; }
+        .nhan { font-size: 11px; text-transform: uppercase; color: #555; font-weight: bold; margin-bottom: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border-bottom: 1px solid #ccc; padding: 6px 4px; text-align: left; }
+        th { font-size: 11px; text-transform: uppercase; color: #555; }
+        .phai { text-align: right; }
+        .tong td { border: 0; padding: 3px 4px; }
+        .thu { font-size: 18px; font-weight: bold; }
+        .ky { display: flex; justify-content: space-between; margin-top: 28px; text-align: center; font-size: 12px; }
+        .ky div { width: 45%; }
+        .nut { margin: 0 0 12px; }
+        @@media print { .nut { display: none; } body { padding: 0; } }
+    </style>
+</head>
+<body>
+    <p class="nut"><button type="button" onclick="window.print()">In phiếu</button></p>
+    <div class="dau">
+        <div>
+            <h1>PHIẾU GIAO HÀNG</h1>
+            <div>ThaiBeer · Hotline 0965 156 658</div>
+        </div>
+        <div style="text-align:right">
+            <div class="ma">@don.MaDonHang</div>
+            <div>@don.NgayTao.AddHours(7).ToString("HH:mm dd/MM/yyyy")</div>
+        </div>
+    </div>
+
+    <div class="khoi">
+        <div class="nhan">Người nhận</div>
+        <div><b>@don.HoTen</b> · <b>@don.SoDienThoai</b></div>
+        <div>@don.DiaChi</div>
+        @if (!string.IsNullOrEmpty(don.GhiChu))
+        {
+            <div style="margin-top:4px"><i>Ghi chú: @don.GhiChu</i></div>
+        }
+    </div>
+
+    <table>
+        <thead><tr><th>Sản phẩm</th><th class="phai">Đơn giá</th><th class="phai">SL</th><th class="phai">Thành tiền</th></tr></thead>
+        <tbody>
+            @foreach (var d in don.ChiTiets.OrderBy(c => c.Id))
+            {
+                <tr>
+                    <td>@d.TenSanPham<br /><small>@d.QuyCach</small></td>
+                    <td class="phai">@(d.DonGia > 0 ? DinhDangTien.Vnd(d.DonGia) : "—")</td>
+                    <td class="phai">@d.SoLuong</td>
+                    <td class="phai">@(d.DonGia > 0 ? DinhDangTien.Vnd(d.ThanhTien) : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <table class="tong">
+        <tr><td class="phai">Tạm tính:</td><td class="phai" style="width:35%">@DinhDangTien.Vnd(don.TamTinh)</td></tr>
+        <tr><td class="phai">Phí ship:</td><td class="phai">@(don.PhiShip.HasValue ? (don.PhiShip == 0 ? "Miễn phí" : DinhDangTien.Vnd(don.PhiShip.Value)) : "—")</td></tr>
+        <tr><td class="phai thu">THU KHÁCH (COD):</td><td class="phai thu">@(don.TongTien.HasValue ? DinhDangTien.Vnd(don.TongTien.Value) : "CHƯA BÁO GIÁ")</td></tr>
+    </table>
+
+    <div class="ky">
+        <div>Người giao<br /><br /><br />(Ký, ghi rõ họ tên)</div>
+        <div>Người nhận<br /><br /><br />(Ký, ghi rõ họ tên)</div>
+    </div>
+</body>
+</html>

@@ -130,10 +130,7 @@
                 <a href="/quan-tri/don-hang" class="flex items-center gap-3 px-4 py-3 rounded-xl transition @(isDonHang ? "bg-stone-800 text-amber-400 font-semibold shadow-sm" : "hover:bg-stone-800 hover:text-amber-400 text-stone-300")">
                     <i class="fa-solid fa-receipt w-5 text-center text-amber-500"></i>
                     <span class="flex-1">Đơn hàng</span>
-                    @if (soDonCanXuLy > 0)
-                    {
-                        <span class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold leading-[22px] text-center" title="Đơn mới / chờ báo giá">@soDonCanXuLy</span>
-                    }
+                    <span data-so-don-can-xu-ly class="@(soDonCanXuLy > 0 ? "" : "hidden ")min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold leading-[22px] text-center" title="Đơn mới / chờ báo giá">@soDonCanXuLy</span>
                 </a>
                 @if (laQuanTriVien)
                 {
@@ -184,23 +181,46 @@
     <div class="flex-1 flex flex-col min-w-0">
         <!-- Topbar -->
         <header class="h-16 bg-stone-900/80 backdrop-blur-md border-b border-stone-800 px-6 flex items-center justify-between sticky top-0 z-30">
-            <div class="flex items-center gap-3">
-                <span class="text-sm text-stone-400">Trang Quản Trị</span>
-                <span class="text-stone-600">/</span>
-                <span class="text-sm font-semibold text-amber-400">@ViewData["Title"]</span>
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="hidden sm:inline text-sm text-stone-400">Trang Quản Trị</span>
+                <span class="hidden sm:inline text-stone-600">/</span>
+                <span class="text-sm font-semibold text-amber-400 truncate">@ViewData["Title"]</span>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <!-- Bật thông báo đơn mới trên máy (trình duyệt hỏi quyền 1 lần) -->
+                <button type="button" id="nutBatThongBao" class="hidden items-center gap-1.5 text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-full transition font-semibold" title="Nhận thông báo khi có đơn mới">
+                    <i class="fa-solid fa-bell"></i><span class="hidden sm:inline">Bật báo đơn mới</span>
+                </button>
                 <a href="/quan-tri/tai-khoan/doi-mat-khau" title="Đổi mật khẩu" class="flex items-center gap-2 text-xs bg-stone-800 hover:bg-stone-700 text-stone-300 px-3 py-1.5 rounded-full border border-stone-700 transition">
                     <i class="fa-solid fa-user-shield text-amber-400"></i>
-                    <span class="font-medium">@hoTenDangNhap</span>
+                    <span class="font-medium hidden sm:inline">@hoTenDangNhap</span>
                     <i class="fa-solid fa-key text-[10px] text-stone-500"></i>
                 </a>
                 <a href="/adminthaibeer/dang-xuat" class="flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 px-3 py-1.5 rounded-full transition font-semibold" title="Đăng xuất">
                     <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    <span>Đăng xuất</span>
+                    <span class="hidden sm:inline">Đăng xuất</span>
                 </a>
             </div>
         </header>
+
+        <!-- Menu trên điện thoại (thanh bên trái chỉ hiện từ màn hình md trở lên) -->
+        <nav class="md:hidden flex gap-1.5 overflow-x-auto px-4 py-2.5 bg-stone-900 border-b border-stone-800 text-xs font-semibold" aria-label="Menu quản trị">
+            <a href="/quan-tri" class="shrink-0 px-3 py-2 rounded-lg @(isTongQuan ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Tổng quan</a>
+            <a href="/quan-tri/don-hang" class="shrink-0 px-3 py-2 rounded-lg flex items-center gap-1.5 @(isDonHang ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Đơn hàng <span data-so-don-can-xu-ly class="@(soDonCanXuLy > 0 ? "" : "hidden ")min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] leading-[18px] text-center">@soDonCanXuLy</span></a>
+            @if (laQuanTriVien)
+            {
+                <a href="/quan-tri/cau-hinh-ship" class="shrink-0 px-3 py-2 rounded-lg @(isCauHinhShip ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Phí ship</a>
+            }
+            <a href="/quan-tri/san-pham" class="shrink-0 px-3 py-2 rounded-lg @(isSanPham ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Sản phẩm</a>
+            <a href="/quan-tri/danh-muc" class="shrink-0 px-3 py-2 rounded-lg @(isDanhMuc ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Danh mục</a>
+            <a href="/quan-tri/bai-viet" class="shrink-0 px-3 py-2 rounded-lg @(isBaiViet ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Bài viết</a>
+            <a href="/quan-tri/lien-he" class="shrink-0 px-3 py-2 rounded-lg @(isLienHe ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Liên hệ</a>
+            @if (laQuanTriVien)
+            {
+                <a href="/quan-tri/thong-ke" class="shrink-0 px-3 py-2 rounded-lg @(isThongKe ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Thống kê</a>
+                <a href="/quan-tri/tai-khoan" class="shrink-0 px-3 py-2 rounded-lg @(isTaiKhoan ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Tài khoản</a>
+            }
+        </nav>
 
         <!-- Main Body -->
         <main class="p-6 flex-1 overflow-y-auto">
@@ -251,6 +271,9 @@
             }
         });
     </script>
+    <!-- Báo đơn mới cho shop: hỏi server khoảng 20 giây/lần, có đơn mới thì kêu chuông + popup + thông báo trên máy -->
+    <div id="khungDonMoi" class="fixed bottom-4 right-4 z-50 w-[min(360px,calc(100vw-2rem))] space-y-2" aria-live="polite"></div>
+    <script src="~/js/bao-don-moi.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

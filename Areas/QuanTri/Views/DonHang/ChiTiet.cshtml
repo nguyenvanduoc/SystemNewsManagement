@@ -1,6 +1,7 @@
 @model DonHang
 @using ThaiBeer.Core.Common
 @using ThaiBeer.Core.Domain.Common
+@using ThaiBeer.Infrastructure.Services
 @{
     var don = Model;
     ViewData["Title"] = "Đơn " + don.MaDonHang;
@@ -16,6 +17,12 @@
         TrangThaiDonHang.DangGiao => new[] { TrangThaiDonHang.HoanThanh },
         _ => Array.Empty<string>()
     };
+    // Mẫu tin nhắn Zalo soạn sẵn theo từng bước của đơn
+    var mauTin = MauTinNhanDonHang.TaoTatCa(don);
+    var mauGoiY = MauTinNhanDonHang.MauGoiY(don);
+    var mauDauTien = mauTin.First(m => m.Ma == mauGoiY);
+    // Số Zalo = số điện thoại (0912345678). Link zalo.me mở khung chat với số đó (app Zalo trên điện thoại / Zalo PC)
+    var soZalo = new string(don.SoDienThoai.Where(char.IsDigit).ToArray());
     const string oNhapTien = "w-32 bg-stone-950 border border-stone-700 hover:border-stone-600 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg px-3 py-2 text-sm text-right font-semibold text-stone-100 focus:outline-none";
 }
 
@@ -27,7 +34,7 @@
                 @don.MaDonHang
                 <span class="text-xs font-sans font-bold px-2.5 py-1 rounded-full border @MauDonHang.TrangThai(don.TrangThai)">@TrangThaiDonHang.Ten(don.TrangThai)</span>
             </h1>
-            <p class="text-xs text-stone-400 mt-1">Đặt lúc @don.NgayTao.AddHours(7).ToString("HH:mm dd/MM/yyyy") · Kênh @KenhBanHang.Ten(don.KenhBan) · Thanh toán khi nhận (COD)</p>
+            <p class="text-xs text-stone-400 mt-1">Đặt lúc @don.NgayTao.AddHours(7).ToString("HH:mm dd/MM/yyyy") · Kênh @KenhBanHang.Ten(don.KenhBan) · Thanh toán khi nhận (COD)@(string.IsNullOrEmpty(don.MaVanDon) ? "" : " · Mã vận đơn: " + don.MaVanDon)</p>
         </div>
     </div>
     <a href="/quan-tri/don-hang/@don.Id/in" target="_blank" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-sm font-semibold transition">
@@ -152,7 +159,14 @@
             <h2 class="text-sm font-bold text-stone-100 mb-4 flex items-center gap-2"><i class="fa-solid fa-truck-fast text-amber-500"></i> Trạng thái đơn</h2>
             <form method="post" action="/quan-tri/don-hang/@don.Id/doi-trang-thai" class="space-y-3">
                 @Html.AntiForgeryToken()
-                <textarea name="ghiChu" rows="2" maxlength="500" placeholder="Ghi chú cho lần đổi trạng thái (không bắt buộc), vd mã vận đơn…" class="w-full bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-lg px-3 py-2 text-sm text-stone-100 focus:outline-none"></textarea>
+                <label class="block">
+                    <span class="block text-xs font-semibold text-stone-300 mb-1.5">Mã vận đơn (GHN, GHTK, Viettel Post…)</span>
+                    <div class="flex gap-2">
+                        <input type="text" name="maVanDon" value="@don.MaVanDon" maxlength="100" placeholder="Nhập khi giao cho đơn vị vận chuyển" class="flex-1 min-w-0 bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-lg px-3 py-2 text-sm text-stone-100 font-mono focus:outline-none" />
+                        <button type="submit" name="chiLuuMaVanDon" value="true" class="px-3 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold whitespace-nowrap transition">Lưu mã</button>
+                    </div>
+                </label>
+                <textarea name="ghiChu" rows="2" maxlength="500" placeholder="Ghi chú cho lần đổi trạng thái (không bắt buộc)" class="w-full bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-lg px-3 py-2 text-sm text-stone-100 focus:outline-none"></textarea>
                 @foreach (var tt in buocTiep)
                 {
                     <button type="submit" name="trangThaiMoi" value="@tt" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold transition flex items-center justify-center gap-2">
@@ -178,6 +192,29 @@
                     <button type="submit" name="trangThaiMoi" value="@TrangThaiDonHang.DaHuy" onclick="return confirm('Hủy đơn @don.MaDonHang?')" class="w-full px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-sm font-semibold transition">Hủy đơn</button>
                 }
             </form>
+        </section>
+
+        <!-- Nhắn Zalo tư vấn cho khách -->
+        <section class="bg-stone-900 border border-sky-500/30 rounded-2xl p-5" id="khungZalo" data-don-id="@don.Id">
+            <h2 class="text-sm font-bold text-stone-100 mb-1 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-sky-500 text-white text-[11px] font-black flex items-center justify-center">Z</span>
+                Nhắn Zalo cho khách
+            </h2>
+            <p class="text-xs text-stone-400 mb-3">Chọn mẫu, sửa nếu cần, bấm nút để <b class="text-stone-300">sao chép tin</b> và <b class="text-stone-300">mở Zalo chat</b> với số @don.SoDienThoai, rồi dán và gửi.</p>
+            @Html.AntiForgeryToken()
+            <div class="flex flex-wrap gap-1.5 mb-3" role="tablist" aria-label="Mẫu tin nhắn">
+                @foreach (var m in mauTin)
+                {
+                    <button type="button" data-mau="@m.Ma" class="nut-mau px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition @(m.Ma == mauGoiY ? "bg-sky-500 text-white border-sky-500" : "bg-stone-950 text-stone-300 border-stone-700 hover:border-sky-500/60")">@m.Ten</button>
+                }
+            </div>
+            <textarea id="noiDungZalo" rows="9" class="w-full bg-stone-950 border border-stone-700 focus:border-sky-500 rounded-lg px-3 py-2 text-sm text-stone-100 leading-relaxed focus:outline-none" aria-label="Nội dung tin nhắn">@mauDauTien.NoiDung</textarea>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+                <a href="https://zalo.me/@soZalo" target="_blank" rel="noopener" id="nutMoZalo" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold text-center transition">Sao chép &amp; mở Zalo</a>
+                <button type="button" id="nutSaoChep" class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-100 text-sm font-semibold transition">Chỉ sao chép</button>
+            </div>
+            <p id="trangThaiZalo" class="text-xs text-emerald-400 mt-2 hidden" role="status"></p>
+            <script type="application/json" id="duLieuMauZalo">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mauTin.ToDictionary(m => m.Ma, m => m.NoiDung)))</script>
         </section>
 
         <!-- Lịch sử -->
@@ -227,6 +264,45 @@
                     }
                 });
             });
+            // Nhắn Zalo: đổi mẫu, sao chép tin, mở Zalo và ghi vào lịch sử đơn
+            var khung = document.getElementById("khungZalo");
+            if (khung) {
+                var mau = JSON.parse(document.getElementById("duLieuMauZalo").textContent);
+                var oTin = document.getElementById("noiDungZalo");
+                var mauDangChon = khung.querySelector(".nut-mau.bg-sky-500").getAttribute("data-mau");
+                var baoZalo = document.getElementById("trangThaiZalo");
+
+                khung.querySelectorAll(".nut-mau").forEach(function (nut) {
+                    nut.addEventListener("click", function () {
+                        mauDangChon = nut.getAttribute("data-mau");
+                        oTin.value = mau[mauDangChon];
+                        khung.querySelectorAll(".nut-mau").forEach(function (n) {
+                            var chon = n === nut;
+                            n.classList.toggle("bg-sky-500", chon); n.classList.toggle("text-white", chon); n.classList.toggle("border-sky-500", chon);
+                            n.classList.toggle("bg-stone-950", !chon); n.classList.toggle("text-stone-300", !chon); n.classList.toggle("border-stone-700", !chon);
+                        });
+                    });
+                });
+
+                function saoChep() {
+                    var xong = function () { baoZalo.textContent = "Đã sao chép tin nhắn. Dán vào khung chat Zalo (Ctrl+V / giữ để dán) rồi gửi."; baoZalo.classList.remove("hidden"); };
+                    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(oTin.value).then(xong, function () { oTin.select(); document.execCommand("copy"); xong(); });
+                    oTin.select(); document.execCommand("copy"); xong(); return Promise.resolve();
+                }
+
+                function ghiNhan() {
+                    var token = khung.querySelector('input[name="__RequestVerificationToken"]').value;
+                    var body = new URLSearchParams({ mau: oTin.value === mau[mauDangChon] ? mauDangChon : "" });
+                    fetch("/quan-tri/don-hang/" + khung.getAttribute("data-don-id") + "/ghi-nhan-zalo", {
+                        method: "POST", headers: { "RequestVerificationToken": token }, body: body
+                    }).catch(function () { });
+                }
+
+                document.getElementById("nutSaoChep").addEventListener("click", saoChep);
+                // Link mở Zalo vẫn chạy bình thường (tab mới / app Zalo); trước đó sao chép tin và ghi lịch sử
+                document.getElementById("nutMoZalo").addEventListener("click", function () { saoChep(); ghiNhan(); });
+            }
+
             // Ô chọn trạng thái: bắt buộc chọn trước khi bấm Đổi
             var nutDoi = document.querySelector("[data-xac-nhan-doi]");
             if (nutDoi) nutDoi.addEventListener("click", function (e) {

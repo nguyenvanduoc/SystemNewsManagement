@@ -64,6 +64,10 @@ public class DonHang : BaseEntity
     [MaxLength(1000)]
     public string? GhiChuNoiBo { get; set; }
 
+    /// <summary>Mã vận đơn của đơn vị giao hàng (GHN, GHTK, Viettel Post...), dùng trong tin nhắn "đang giao".</summary>
+    [MaxLength(100)]
+    public string? MaVanDon { get; set; }
+
     [MaxLength(45)]
     [Column(TypeName = "varchar(45)")]
     public string? DiaChiIp { get; set; }

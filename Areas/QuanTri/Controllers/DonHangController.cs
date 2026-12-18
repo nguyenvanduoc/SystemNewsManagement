@@ -168,13 +168,37 @@ public class DonHangController : Controller
     /// <summary>POST /quan-tri/don-hang/{id}/doi-trang-thai — chuyển trạng thái đơn (ghi lịch sử, gọi thông báo cho khách).</summary>
     [HttpPost("{id:int}/doi-trang-thai")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DoiTrangThai(int id, string? trangThaiMoi, string? trangThaiKhac, string? ghiChu)
+    public async Task<IActionResult> DoiTrangThai(int id, string? trangThaiMoi, string? trangThaiKhac, string? ghiChu, string? maVanDon, bool chiLuuMaVanDon = false)
     {
         // Nút chính gửi trangThaiMoi; ô chọn "Chuyển sang trạng thái khác" gửi trangThaiKhac
         trangThaiMoi = string.IsNullOrEmpty(trangThaiMoi) ? trangThaiKhac : trangThaiMoi;
 
         var don = await LayDonAsync(id, tracking: true);
         if (don == null) return NotFound();
+
+        maVanDon = string.IsNullOrWhiteSpace(maVanDon) ? null : maVanDon.Trim()[..Math.Min(100, maVanDon.Trim().Length)];
+        var doiMaVanDon = maVanDon != don.MaVanDon;
+
+        // Nút "Lưu mã vận đơn": chỉ cập nhật mã vận đơn, giữ nguyên trạng thái
+        if (chiLuuMaVanDon)
+        {
+            if (doiMaVanDon)
+            {
+                don.MaVanDon = maVanDon;
+                don.NgayCapNhat = DateTime.UtcNow;
+                don.LichSus.Add(new LichSuDonHang
+                {
+                    TrangThaiCu = don.TrangThai,
+                    TrangThaiMoi = don.TrangThai,
+                    GhiChu = maVanDon == null ? "Xóa mã vận đơn" : $"Mã vận đơn: {maVanDon}",
+                    NguoiThucHien = TenNguoiDung(),
+                    ThoiDiem = DateTime.UtcNow
+                });
+                await _context.SaveChangesAsync();
+            }
+            TempData["ThongBaoThanhCong"] = "Đã lưu mã vận đơn.";
+            return Redirect($"/quan-tri/don-hang/{id}");
+        }
 
         if (trangThaiMoi == null || !TrangThaiDonHang.HopLe(trangThaiMoi) || trangThaiMoi == don.TrangThai)
         {
@@ -193,11 +217,19 @@ public class DonHangController : Controller
         var trangThaiCu = don.TrangThai;
         don.TrangThai = trangThaiMoi;
         don.NgayCapNhat = DateTime.UtcNow;
+        if (doiMaVanDon) don.MaVanDon = maVanDon;
+
+        var ghiChuLichSu = string.Join(" · ", new[]
+        {
+            doiMaVanDon && maVanDon != null ? $"Mã vận đơn: {maVanDon}" : null,
+            string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim()
+        }.Where(x => x != null));
+
         don.LichSus.Add(new LichSuDonHang
         {
             TrangThaiCu = trangThaiCu,
             TrangThaiMoi = trangThaiMoi,
-            GhiChu = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim()[..Math.Min(500, ghiChu.Trim().Length)],
+            GhiChu = ghiChuLichSu.Length == 0 ? null : ghiChuLichSu[..Math.Min(500, ghiChuLichSu.Length)],
             NguoiThucHien = TenNguoiDung(),
             ThoiDiem = DateTime.UtcNow
         });
@@ -207,6 +239,61 @@ public class DonHangController : Controller
 
         TempData["ThongBaoThanhCong"] = $"Đơn {don.MaDonHang}: {TrangThaiDonHang.Ten(trangThaiCu)} → {TrangThaiDonHang.Ten(trangThaiMoi)}.";
         return Redirect($"/quan-tri/don-hang/{id}");
+    }
+
+    /// <summary>
+    /// GET /quan-tri/don-hang/kiem-tra-don-moi?sauId=123 — trang Quản trị gọi khoảng 20 giây/lần để báo đơn mới cho shop
+    /// (chuông, popup, thông báo trên máy). Trả về số đơn cần xử lý, Id đơn lớn nhất và tối đa 5 đơn có Id &gt; sauId.
+    /// Không gửi sauId (lần đầu mở trên trình duyệt này) thì không trả danh sách đơn, chỉ trả Id lớn nhất để ghi nhớ.
+    /// </summary>
+    [HttpGet("kiem-tra-don-moi")]
+    public async Task<IActionResult> KiemTraDonMoi(int? sauId)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var soCanXuLy = await _context.DonHangs.CountAsync(d => TrangThaiDonHang.CanXuLy.Contains(d.TrangThai));
+        var idLonNhat = await _context.DonHangs.MaxAsync(d => (int?)d.Id) ?? 0;
+
+        var donMoi = sauId == null ? new List<object>() : (await _context.DonHangs.AsNoTracking()
+            .Where(d => d.Id > sauId.Value)
+            .OrderByDescending(d => d.Id)
+            .Take(5)
+            .Select(d => new { d.Id, d.MaDonHang, d.HoTen, d.TongTien, d.TrangThai })
+            .ToListAsync())
+            .Select(d => (object)new
+            {
+                id = d.Id,
+                maDon = d.MaDonHang,
+                hoTen = d.HoTen,
+                tongTien = d.TongTien.HasValue ? DinhDangTien.Vnd(d.TongTien.Value) : "Chờ báo giá",
+                trangThai = TrangThaiDonHang.Ten(d.TrangThai)
+            }).ToList();
+
+        return Json(new { soCanXuLy, idLonNhat, donMoi });
+    }
+
+    /// <summary>
+    /// POST /quan-tri/don-hang/{id}/ghi-nhan-zalo — ghi vào lịch sử đơn rằng shop đã nhắn Zalo cho khách (mẫu nào, ai nhắn).
+    /// Gọi từ nút "Sao chép &amp; mở Zalo"; token chống giả mạo gửi trong header RequestVerificationToken.
+    /// </summary>
+    [HttpPost("{id:int}/ghi-nhan-zalo")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GhiNhanZalo(int id, string? mau)
+    {
+        var don = await _context.DonHangs.FirstOrDefaultAsync(d => d.Id == id);
+        if (don == null) return NotFound();
+
+        var tenMau = mau != null && MauTinNhanDonHang.TenMau.TryGetValue(mau, out var ten) ? ten : "Tin nhắn tự soạn";
+        _context.LichSuDonHangs.Add(new LichSuDonHang
+        {
+            DonHangId = don.Id,
+            TrangThaiCu = don.TrangThai,
+            TrangThaiMoi = don.TrangThai,
+            GhiChu = $"Đã nhắn Zalo cho khách: {tenMau}",
+            NguoiThucHien = TenNguoiDung(),
+            ThoiDiem = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+        return Json(new { ok = true });
     }
 
     /// <summary>GET /quan-tri/don-hang/{id}/in — phiếu giao hàng khổ A5 để in.</summary>

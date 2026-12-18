@@ -168,6 +168,10 @@ public static class DbInitializer
                 CREATE INDEX IX_DonHangs_SoDienThoai ON DonHangs (SoDienThoai);
             END
 
+            IF EXISTS (SELECT * FROM sys.tables WHERE name = 'DonHangs')
+                AND NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('DonHangs') AND name = 'MaVanDon')
+                EXEC('ALTER TABLE DonHangs ADD MaVanDon NVARCHAR(100) NULL;');
+
             IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ChiTietDonHangs')
             BEGIN
                 CREATE TABLE ChiTietDonHangs (

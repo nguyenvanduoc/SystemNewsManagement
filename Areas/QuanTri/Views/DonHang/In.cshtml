@@ -41,6 +41,10 @@
         <div style="text-align:right">
             <div class="ma">@don.MaDonHang</div>
             <div>@don.NgayTao.AddHours(7).ToString("HH:mm dd/MM/yyyy")</div>
+            @if (!string.IsNullOrEmpty(don.MaVanDon))
+            {
+                <div>Mã vận đơn: <b>@don.MaVanDon</b></div>
+            }
         </div>
     </div>
 

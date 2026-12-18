@@ -116,3 +116,13 @@
     </div>
 }
 <p class="text-center text-xs text-stone-500 mt-3">@Model.TongKetQua đơn</p>
+
+@section Scripts {
+    <script>
+        // Có đơn mới (bao-don-moi.js báo) khi đang xem danh sách: tự tải lại, trừ khi shop đang gõ vào ô tìm kiếm / ngày
+        document.addEventListener("thaibeer:don-moi", function () {
+            var dangGo = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+            if (!dangGo) setTimeout(function () { window.location.reload(); }, 1500);
+        });
+    </script>
+}

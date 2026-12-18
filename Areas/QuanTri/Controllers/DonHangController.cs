@@ -100,7 +100,11 @@ public class DonHangController : Controller
     public async Task<IActionResult> ChiTiet(int id)
     {
         var don = await LayDonAsync(id, tracking: false);
-        return don == null ? NotFound() : View(don);
+        if (don == null) return NotFound();
+        // Tin Zalo tự động của đơn (đã gửi / đang chờ / lỗi) để hiện trong khung "Nhắn Zalo"
+        ViewBag.TinZalo = await _context.TinNhanZalos.AsNoTracking()
+            .Where(t => t.DonHangId == id).OrderBy(t => t.Id).ToListAsync();
+        return View(don);
     }
 
     /// <summary>
@@ -294,6 +298,28 @@ public class DonHangController : Controller
         });
         await _context.SaveChangesAsync();
         return Json(new { ok = true });
+    }
+
+    /// <summary>
+    /// POST /quan-tri/don-hang/gui-lai-zalo/{tinId} — đưa tin Zalo tự động bị lỗi về hàng đợi để gửi lại ngay
+    /// (nút "Gửi lại" ở trang chi tiết đơn và trang Cấu hình Zalo). Tiến trình nền gửi, nên không bao giờ gửi trùng.
+    /// </summary>
+    [HttpPost("gui-lai-zalo/{tinId:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GuiLaiZalo(int tinId, string? quayVe, [FromServices] ThaiBeer.Infrastructure.Services.Zalo.TinHieuGuiZalo tinHieu)
+    {
+        var tin = await _context.TinNhanZalos.FindAsync(tinId);
+        if (tin != null && tin.TrangThai != TrangThaiTinZalo.DaGui)
+        {
+            tin.TrangThai = TrangThaiTinZalo.ChoGui;
+            tin.SoLanThu = 0;
+            tin.GuiLuc = DateTime.UtcNow;
+            tin.KetQua = "Đang gửi lại…";
+            await _context.SaveChangesAsync();
+            tinHieu.DanhThuc();
+            TempData["ThongBaoThanhCong"] = "Đã đưa tin Zalo vào hàng đợi gửi lại. Tải lại trang sau vài giây để xem kết quả.";
+        }
+        return Url.IsLocalUrl(quayVe) ? Redirect(quayVe) : Redirect("/quan-tri/don-hang");
     }
 
     /// <summary>GET /quan-tri/don-hang/{id}/in — phiếu giao hàng khổ A5 để in.</summary>

@@ -101,3 +101,24 @@ public static class MauDonHang
         _ => "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
     };
 }
+
+/// <summary>Trang Cấu hình Zalo /quan-tri/cau-hinh-zalo. Secret key và refresh token không bao giờ được hiện lại.</summary>
+public class CauHinhZaloViewModel
+{
+    public bool BatTuDong { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(50)] public string? AppId { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(200)] public string? SecretKey { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(1000)] public string? RefreshToken { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(300)] public string? SdtShop { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(50)] public string? MauDonMoiShop { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(50)] public string? MauXacNhanKhach { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(50)] public string? MauDangGiaoKhach { get; set; }
+
+    /// <summary>Trạng thái bật / tắt ĐÃ LƯU (khác BatTuDong là giá trị đang nhập trên form).</summary>
+    public bool DangBatDaLuu { get; set; }
+    public bool DaCoSecretKey { get; set; }
+    public bool DaCoRefreshToken { get; set; }
+    public DateTime? AccessTokenHetHan { get; set; }
+    public DateTime? LanLamMoiCuoi { get; set; }
+    public IReadOnlyList<TinNhanZalo> TinGanDay { get; set; } = new List<TinNhanZalo>();
+}

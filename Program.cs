@@ -46,8 +46,15 @@ builder.Services.AddScoped<ThongKeTruyCapService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<CuaHangService>();
 builder.Services.AddScoped<DonHangService>();
-// Thông báo cho khách khi đặt đơn / đổi trạng thái: hiện chỉ ghi log, sau này thay bằng bản gửi Zalo ZNS
-builder.Services.AddScoped<IThongBaoDonHangService, ThongBaoDonHangGhiLogService>();
+// Zalo ZNS tự động: đơn mới → báo Zalo shop (+ xác nhận cho khách); chuyển "Đang giao" → báo Zalo số khách.
+// Tin được xếp vào bảng TinNhanZalos rồi tiến trình nền GuiZaloNenService gửi (thử lại khi lỗi, ngoài 6h-22h thì dời sáng).
+// Cấu hình tại /quan-tri/cau-hinh-zalo; chưa bật thì chỉ ghi log, không gửi gì.
+builder.Services.AddHttpClient(ThaiBeer.Infrastructure.Services.Zalo.ZaloZnsClient.TenHttpClient, c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<ThaiBeer.Infrastructure.Services.Zalo.CauHinhZaloService>();
+builder.Services.AddSingleton<ThaiBeer.Infrastructure.Services.Zalo.ZaloZnsClient>();
+builder.Services.AddSingleton<ThaiBeer.Infrastructure.Services.Zalo.TinHieuGuiZalo>();
+builder.Services.AddHostedService<ThaiBeer.Infrastructure.Services.Zalo.GuiZaloNenService>();
+builder.Services.AddScoped<IThongBaoDonHangService, ThaiBeer.Infrastructure.Services.Zalo.ThongBaoDonHangZaloService>();
 
 // Giới hạn API thống kê: tối đa 120 request/phút cho mỗi IP (chống spam làm sai số liệu / đầy database)
 builder.Services.AddRateLimiter(options =>

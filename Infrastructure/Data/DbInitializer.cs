@@ -215,6 +215,28 @@ public static class DbInitializer
                 );
             END
 
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TinNhanZalos')
+            BEGIN
+                CREATE TABLE TinNhanZalos (
+                    Id          INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TinNhanZalos PRIMARY KEY,
+                    DonHangId   INT            NULL CONSTRAINT FK_TinNhanZalos_DonHangs_DonHangId
+                                REFERENCES DonHangs (Id) ON DELETE CASCADE,
+                    Loai        VARCHAR(30)    NOT NULL,
+                    SoDienThoai VARCHAR(15)    NOT NULL,
+                    TemplateId  VARCHAR(50)    NOT NULL,
+                    DuLieuJson  NVARCHAR(MAX)  NOT NULL,
+                    TrangThai   VARCHAR(10)    NOT NULL,
+                    SoLanThu    INT            NOT NULL,
+                    GuiLuc      DATETIME2      NOT NULL,
+                    KetQua      NVARCHAR(500)  NULL,
+                    MsgId       VARCHAR(50)    NULL,
+                    NgayTao     DATETIME2      NOT NULL,
+                    DaGuiLuc    DATETIME2      NULL
+                );
+                CREATE INDEX IX_TinNhanZalos_TrangThai_GuiLuc ON TinNhanZalos (TrangThai, GuiLuc);
+                CREATE INDEX IX_TinNhanZalos_DonHangId ON TinNhanZalos (DonHangId);
+            END
+
             IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CauHinhs')
             BEGIN
                 CREATE TABLE CauHinhs (

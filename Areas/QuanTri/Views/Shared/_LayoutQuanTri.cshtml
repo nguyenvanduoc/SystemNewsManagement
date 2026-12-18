@@ -113,6 +113,7 @@
                 var isThongKe = currentPath.StartsWith("/quan-tri/thong-ke");
                 var isDonHang = currentPath.StartsWith("/quan-tri/don-hang");
                 var isCauHinhShip = currentPath.StartsWith("/quan-tri/cau-hinh-ship");
+                var isCauHinhZalo = currentPath.StartsWith("/quan-tri/cau-hinh-zalo");
                 var isTaiKhoan = currentPath.StartsWith("/quan-tri/tai-khoan") && !currentPath.StartsWith("/quan-tri/tai-khoan/doi-mat-khau");
             }
             <nav class="p-4 space-y-1.5 text-sm font-medium">
@@ -137,6 +138,10 @@
                     <a href="/quan-tri/cau-hinh-ship" class="flex items-center gap-3 px-4 py-3 rounded-xl transition @(isCauHinhShip ? "bg-stone-800 text-amber-400 font-semibold shadow-sm" : "hover:bg-stone-800 hover:text-amber-400 text-stone-300")">
                         <i class="fa-solid fa-truck-fast w-5 text-center text-amber-500"></i>
                         <span>Cấu hình phí ship</span>
+                    </a>
+                    <a href="/quan-tri/cau-hinh-zalo" class="flex items-center gap-3 px-4 py-3 rounded-xl transition @(isCauHinhZalo ? "bg-stone-800 text-amber-400 font-semibold shadow-sm" : "hover:bg-stone-800 hover:text-amber-400 text-stone-300")">
+                        <i class="fa-solid fa-comment-dots w-5 text-center text-amber-500"></i>
+                        <span>Cấu hình Zalo</span>
                     </a>
                 }
                 <a href="/quan-tri/san-pham" class="flex items-center gap-3 px-4 py-3 rounded-xl transition @(isSanPham ? "bg-stone-800 text-amber-400 font-semibold shadow-sm" : "hover:bg-stone-800 hover:text-amber-400 text-stone-300")">
@@ -210,6 +215,7 @@
             @if (laQuanTriVien)
             {
                 <a href="/quan-tri/cau-hinh-ship" class="shrink-0 px-3 py-2 rounded-lg @(isCauHinhShip ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Phí ship</a>
+                <a href="/quan-tri/cau-hinh-zalo" class="shrink-0 px-3 py-2 rounded-lg @(isCauHinhZalo ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Zalo</a>
             }
             <a href="/quan-tri/san-pham" class="shrink-0 px-3 py-2 rounded-lg @(isSanPham ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Sản phẩm</a>
             <a href="/quan-tri/danh-muc" class="shrink-0 px-3 py-2 rounded-lg @(isDanhMuc ? "bg-amber-500 text-stone-950" : "bg-stone-800 text-stone-300")">Danh mục</a>

@@ -1,0 +1,11 @@
+@model ThaiBeer.Core.Domain.Entities.TinNhanZalo
+@using ThaiBeer.Core.Domain.Entities
+@{
+    var (nhan, mau) = Model.TrangThai switch
+    {
+        TrangThaiTinZalo.DaGui => ("Đã gửi " + Model.DaGuiLuc?.AddHours(7).ToString("HH:mm dd/MM"), "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"),
+        TrangThaiTinZalo.Loi => ("Lỗi", "bg-rose-500/10 text-rose-300 border-rose-500/30"),
+        _ => (Model.GuiLuc > DateTime.UtcNow.AddMinutes(1) ? "Chờ gửi lúc " + Model.GuiLuc.AddHours(7).ToString("HH:mm dd/MM") : "Đang gửi…", "bg-amber-500/10 text-amber-300 border-amber-500/30")
+    };
+}
+<span class="text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap @mau">@nhan</span>

@@ -23,6 +23,7 @@ public class ThaiBeerDbContext : DbContext
     public DbSet<LichSuDonHang> LichSuDonHangs => Set<LichSuDonHang>();
     public DbSet<MucPhiShip> MucPhiShips => Set<MucPhiShip>();
     public DbSet<CauHinh> CauHinhs => Set<CauHinh>();
+    public DbSet<TinNhanZalo> TinNhanZalos => Set<TinNhanZalo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -208,6 +209,17 @@ public class ThaiBeerDbContext : DbContext
         modelBuilder.Entity<CauHinh>(entity =>
         {
             entity.HasKey(e => e.Khoa);
+        });
+
+        modelBuilder.Entity<TinNhanZalo>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.TrangThai, e.GuiLuc }).HasDatabaseName("IX_TinNhanZalos_TrangThai_GuiLuc");
+            entity.HasIndex(e => e.DonHangId).HasDatabaseName("IX_TinNhanZalos_DonHangId");
+            entity.HasOne(e => e.DonHang)
+                  .WithMany()
+                  .HasForeignKey(e => e.DonHangId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

@@ -873,13 +873,14 @@
                     @{
                         var danhSachKhoangKhac = new[]
                         {
-                            new { Hinh = "/images/khoangkhac/hinhanh1.jpg", TieuDe = "Hội nghị họp mặt ban lãnh đạo & đối tác ThaiBeer" },
-                            new { Hinh = "/images/khoangkhac/hinhanh2.jpg", TieuDe = "Chuyến du lịch kết nối Tây Bắc - Sa Pa" },
-                            new { Hinh = "/images/khoangkhac/hinhanh3.jpg", TieuDe = "Check-in nhà ga Sapa Station huyền thoại" },
-                            new { Hinh = "/images/khoangkhac/hinhanh4.jpg", TieuDe = "Đoàn tham quan tại sân bay & nhà ga" },
-                            new { Hinh = "/images/khoangkhac/hinhanh5.jpg", TieuDe = "Đoàn tham quan và kết nối đối tác" },
-                            new { Hinh = "/images/khoangkhac/hinhanh6.jpg", TieuDe = "Giao lưu đêm ấm áp thắt chặt tình thân" }
+                            new { Hinh = "/images/khoangkhac/hinhanh1.jpg", Nho = "/images/khoangkhac/nho/hinhanh1.webp", TieuDe = "Hội nghị họp mặt ban lãnh đạo & đối tác ThaiBeer" },
+                            new { Hinh = "/images/khoangkhac/hinhanh2.jpg", Nho = "/images/khoangkhac/nho/hinhanh2.webp", TieuDe = "Chuyến du lịch kết nối Tây Bắc - Sa Pa" },
+                            new { Hinh = "/images/khoangkhac/hinhanh3.jpg", Nho = "/images/khoangkhac/nho/hinhanh3.webp", TieuDe = "Check-in nhà ga Sapa Station huyền thoại" },
+                            new { Hinh = "/images/khoangkhac/hinhanh4.jpg", Nho = "/images/khoangkhac/nho/hinhanh4.webp", TieuDe = "Đoàn tham quan tại sân bay & nhà ga" },
+                            new { Hinh = "/images/khoangkhac/hinhanh5.jpg", Nho = "/images/khoangkhac/nho/hinhanh5.webp", TieuDe = "Đoàn tham quan và kết nối đối tác" },
+                            new { Hinh = "/images/khoangkhac/hinhanh6.jpg", Nho = "/images/khoangkhac/nho/hinhanh6.webp", TieuDe = "Giao lưu đêm ấm áp thắt chặt tình thân" }
                         };
+                        // Hinh = ảnh gốc (chỉ tải khi bấm phóng to); Nho = ảnh WebP rộng 640px hiển thị trong slider (~5 lần nhẹ hơn)
                         // Nhân đôi danh sách để Swiper Loop 12 slide chạy liên tục mượt mà 60fps không bị ngắt quãng
                         var danhSachLoop = danhSachKhoangKhac.Concat(danhSachKhoangKhac).ToList();
                     }
@@ -893,10 +894,10 @@
                                title="@item.TieuDe"
                                class="group block relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 bg-white border border-gray-200 aspect-[4/3] cursor-zoom-in">
                                 <!-- Hình ảnh hiển thị -->
-                                <img src="@item.Hinh" 
+                                <img src="@item.Nho" 
                                      alt="@item.TieuDe" 
                                      class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
-                                     loading="lazy" />
+                                     loading="lazy" decoding="async" />
                                 
                                 <!-- Lớp phủ Overlay Gradient khi hover -->
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 text-white">
